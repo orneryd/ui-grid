@@ -248,6 +248,16 @@ describe('vanilla grid saveState contract', () => {
     expect(shadow.querySelectorAll('.expandable-row').length).toBe(1);
   });
 
+  it('preserves the other scroll axis when restoring a partial scroll state', () => {
+    const controller = createVanillaGridController({ id: 'scroll', data: [], columnDefs: [] });
+    let restored: number[] = [];
+    controller.setSaveStateScrollHandlers(() => ({ scrollTop: 30, scrollLeft: 40 }), (top, left) => { restored = [top, left]; });
+    controller.setState({ scrollTop: 100 });
+    expect(restored).toEqual([100, 40]);
+    controller.setState({ scrollLeft: 90 });
+    expect(restored).toEqual([30, 90]);
+  });
+
   it('round-trips pinned columns through save/restore', () => {
     const controller = createVanillaGridController({
       id: 'savestate-pinning',

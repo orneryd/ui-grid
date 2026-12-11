@@ -261,8 +261,12 @@ export function restoreGridStateCommand(
       access.setPageSize(pageSize);
     }
 
-    if (currentPage !== undefined) {
-      raiseGridPaginationChanged(gridApi, currentPage, access.getEffectivePageSize());
+    if (currentPage !== undefined || pageSize !== undefined) {
+      raiseGridPaginationChanged(
+        gridApi,
+        currentPage ?? gridApi.pagination.getPage(),
+        pageSize && pageSize > 0 ? pageSize : access.getEffectivePageSize(),
+      );
     }
   }
 

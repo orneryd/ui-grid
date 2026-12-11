@@ -1821,7 +1821,8 @@ export class VanillaGridController {
     // Scroll restoration needs to run after render so the scroll container
     // exists and its scrollHeight is final.
     if (plan.scrollTop !== undefined || plan.scrollLeft !== undefined) {
-      this.saveStateScrollRestore?.(plan.scrollTop ?? 0, plan.scrollLeft ?? 0);
+      const current = this.saveStateScrollSnapshot?.();
+      this.saveStateScrollRestore?.(plan.scrollTop ?? current?.scrollTop ?? 0, plan.scrollLeft ?? current?.scrollLeft ?? 0);
     }
   }
 
