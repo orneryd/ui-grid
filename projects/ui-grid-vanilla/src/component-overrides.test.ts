@@ -101,7 +101,9 @@ describe('per-grid building components', () => {
 
   it('supports per-grid header and body tags across patching and option changes', async () => {
     class ExampleHeader extends HTMLElement {}
-    class ExampleBody extends HTMLElement {}
+    class ExampleBody extends HTMLElement {
+      connectedCallback() { this.setAttribute('part', 'body-cell custom-part'); }
+    }
     if (!customElements.get('example-header')) customElements.define('example-header', ExampleHeader);
     if (!customElements.get('example-body')) customElements.define('example-body', ExampleBody);
     const first = document.createElement('div');
