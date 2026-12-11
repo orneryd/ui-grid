@@ -35,8 +35,12 @@ export function mergeCoverage(reports) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const packages = ['ui-grid-core', 'ui-grid-vanilla', 'ui-grid-react', 'ui-grid-solid'];
-  const reports = [{ text: readFileSync('coverage/uiGrid/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid/src', reportRoot: '.' }];
+  const packages = ['ui-grid-react', 'ui-grid-solid'];
+  const reports = [
+    { text: readFileSync('coverage/uiGrid/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid/src', reportRoot: '.' },
+    { text: readFileSync('coverage/core-union/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid-core/src', reportRoot: '.' },
+    { text: readFileSync('coverage/vanilla-union/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid-vanilla/src', reportRoot: '.' },
+  ];
   for (const name of packages) {
     const dir = `projects/${name}`;
     reports.push({ text: readFileSync(`${dir}/coverage/lcov.info`, 'utf8'), sourceRoot: `${dir}/src`, reportRoot: dir });
