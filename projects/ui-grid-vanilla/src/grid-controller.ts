@@ -938,7 +938,10 @@ export class VanillaGridController {
       this.expandedTreeRows,
       rowId,
       expanded,
-      next => { this.expandedTreeRows = next; },
+      next => {
+        if (!expanded) delete next[rowId];
+        this.expandedTreeRows = next;
+      },
       candidateRowId => this.findRowById(candidateRowId),
     );
     this.refresh();

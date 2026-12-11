@@ -5,7 +5,7 @@ import { createVanillaGridController } from './grid-controller';
 describe('tree API events', () => {
   it('notifies listeners when a row is expanded and collapsed explicitly', () => {
     let api!: UiGridApi;
-    createVanillaGridController({
+    const controller = createVanillaGridController({
       id: 'tree-events', data: [{ id: 'parent', children: [{ id: 'child' }] }],
       columnDefs: [{ name: 'id' }], enableTreeView: true,
       rowIdentity: row => String(row['id']), onRegisterApi: registered => { api = registered as UiGridApi; },
@@ -16,5 +16,6 @@ describe('tree API events', () => {
     api.treeBase.expandRow('parent');
     api.treeBase.collapseRow('parent');
     expect(events).toEqual(['expanded:parent', 'collapsed:parent']);
+    expect(controller.getState().expandedTreeRows).toEqual({});
   });
 });
