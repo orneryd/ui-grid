@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid-solid",
-  "version": "5.0.3",
+  "version": "5.0.4",
   "description": "SolidJS adapter for uiGrid's vanilla renderer",
   "type": "module",
   "files": [
@@ -26,8 +26,8 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@ornery/ui-grid-core": "^5.0.3",
-    "@ornery/ui-grid-vanilla": "^5.0.3",
+    "@ornery/ui-grid-core": "^5.0.4",
+    "@ornery/ui-grid-vanilla": "^5.0.4",
     "@solidjs/web": ">=2.0.0-rc.4 <3",
     "solid-js": ">=2.0.0-rc.4 <3"
   },
@@ -49,6 +49,7 @@
     "test:hydration": "node --conditions=browser --test scripts/hydration.test.mjs",
     "test:package": "node scripts/package-consumer.test.mjs",
     "test:example": "tsc -p examples/solid-start/tsconfig.json",
-    "start": "vite demo --config vite.config.ts"
+    "start": "vite demo --config vite.config.ts",
+    "test:coverage": "vitest run --coverage"
   }
 }
