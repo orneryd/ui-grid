@@ -207,6 +207,8 @@ Define reusable components from HTML alone with `<template is="ui-grid-template"
 </ui-grid-element>
 ```
 
+Interpolated values are treated as text, including inside HTML attributes. Do not place untrusted values in URL, CSS, or script contexts without context-specific validation.
+
 ## Bundler Setup
 
 ### Vite
