@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   UiGridStandaloneElement,
@@ -7,6 +7,23 @@ import {
   type UiGridApi,
   type VanillaUiGridElement,
 } from './index';
+
+/**
+ * Deterministic ResizeObserver: the element's detail-row observer is read off
+ * the element instance and its callback invoked explicitly, so dimension
+ * changes after mount are exercised without depending on browser layout.
+ */
+class MockResizeObserver {
+  readonly observe = vi.fn();
+  readonly unobserve = vi.fn();
+  readonly disconnect = vi.fn(() => {
+    this.disconnected = true;
+  });
+  disconnected = false;
+
+  constructor(readonly callback: ResizeObserverCallback) {}
+}
+vi.stubGlobal('ResizeObserver', MockResizeObserver);
 
 /**
  * Regression tests for issue #7410: expanded detail rows are taller than
@@ -102,6 +119,52 @@ function expandedItemCount(el: UiGridStandaloneElement): number {
   );
 }
 
+function detailRowOf(grid: VanillaUiGridElement, rowId: string): HTMLElement | null {
+  return (
+    grid.shadowRoot?.querySelector<HTMLElement>(
+      `.grid-virtual-body > .expandable-row[data-row="${rowId}"]`,
+    ) ?? null
+  );
+}
+
+function setDetailHeight(
+  grid: VanillaUiGridElement,
+  rowId: string,
+  height: number,
+): HTMLElement {
+  const detailRow = detailRowOf(grid, rowId);
+  if (!detailRow) throw new Error(`Expected rendered detail row for ${rowId}`);
+  Object.defineProperty(detailRow, 'getBoundingClientRect', {
+    configurable: true,
+    value: () =>
+      ({
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: height,
+        width: 0,
+        height,
+        toJSON: () => ({}),
+      }) as DOMRect,
+  });
+  Object.defineProperty(detailRow, 'offsetHeight', { configurable: true, value: height });
+  return detailRow;
+}
+
+function setBodyViewportHeight(grid: VanillaUiGridElement, height: number): void {
+  const viewport = grid.shadowRoot?.querySelector<HTMLElement>('.grid-body-viewport');
+  if (!viewport) throw new Error('Expected body viewport');
+  Object.defineProperty(viewport, 'clientHeight', { configurable: true, value: height });
+}
+
+function detailObserver(el: UiGridStandaloneElement): MockResizeObserver {
+  const observer = el.detailResizeObserver as unknown as MockResizeObserver | null;
+  if (!observer) throw new Error('Expected a detail-row ResizeObserver');
+  return observer;
+}
+
 describe('virtual window with expanded detail rows', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="app"></div>';
@@ -189,5 +252,119 @@ describe('virtual window with expanded detail rows', () => {
     const ids = renderedRowIds(grid);
     expect(ids[0]).toBe('r5');
     expect(ids[ids.length - 1]).toBe('r9');
+  });
+});
+
+describe('measured expanded detail heights', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="app"></div>';
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('uses rendered heights for multiple expanded rows and follows post-mount growth', async () => {
+    const { grid, el, api } = await mountGrid();
+    setBodyViewportHeight(grid, 240);
+    const spacer = await waitFor(() => spacerOf(grid));
+
+    api.expandable.toggleRowExpansion('r1');
+    api.expandable.toggleRowExpansion('r4');
+    await waitFor(() => (spacer.style.height === '540px' ? true : null));
+
+    setDetailHeight(grid, 'r1', 200);
+    setDetailHeight(grid, 'r4', 300);
+    expect(el.measureRenderedDetailRows()).toBe(true);
+
+    expect(spacer.style.height).toBe('800px');
+    expect(el.displayLayout()?.totalHeight).toBe(800);
+    expect(el.measuredDetailHeights.get('r1')).toBe(200);
+    expect(el.measuredDetailHeights.get('r4')).toBe(300);
+
+    // Content grows after mount: the real ResizeObserver callback re-measures.
+    setDetailHeight(grid, 'r1', 350);
+    const observer = detailObserver(el);
+    observer.callback([], observer as unknown as ResizeObserver);
+
+    expect(spacer.style.height).toBe('950px');
+    expect(el.displayLayout()?.totalHeight).toBe(950);
+    expect(el.measuredDetailHeights.get('r1')).toBe(350);
+    expect(el.measuredDetailHeights.get('r4')).toBe(300);
+  });
+
+  it('preserves the visible anchor when a measured detail row above it grows', async () => {
+    const { grid, el, api } = await mountGrid();
+    const spacer = await waitFor(() => spacerOf(grid));
+
+    api.expandable.toggleRowExpansion('r1');
+    await waitFor(() => (spacer.style.height === '420px' ? true : null));
+
+    setDetailHeight(grid, 'r1', 200);
+    el.measureRenderedDetailRows();
+    expect(spacer.style.height).toBe('500px');
+
+    el.scrollPosition = 300;
+    el.renderVirtualBody();
+
+    // r3 sits at the viewport top (content-space 290) and the oversized r1
+    // detail row is still rendered in the overscan band above it.
+    setDetailHeight(grid, 'r1', 400);
+    el.measureRenderedDetailRows();
+
+    expect(spacer.style.height).toBe('700px');
+    expect(el.displayLayout()?.totalHeight).toBe(700);
+    expect(el.scrollPosition).toBe(500);
+    expect(grid.shadowRoot?.querySelector<HTMLElement>('.grid-virtual-body')?.style.top).toBe(
+      '0px',
+    );
+  });
+
+  it('falls back to the configured minimum when rendered content shrinks below it', async () => {
+    const { grid, el, api } = await mountGrid();
+    const spacer = await waitFor(() => spacerOf(grid));
+
+    api.expandable.toggleRowExpansion('r1');
+    await waitFor(() => (spacer.style.height === '420px' ? true : null));
+
+    setDetailHeight(grid, 'r1', 240);
+    el.measureRenderedDetailRows();
+    expect(spacer.style.height).toBe('540px');
+    expect(el.measuredDetailHeights.get('r1')).toBe(240);
+
+    setDetailHeight(grid, 'r1', 80);
+    el.measureRenderedDetailRows();
+    expect(spacer.style.height).toBe('420px');
+    expect(el.measuredDetailHeights.has('r1')).toBe(false);
+  });
+
+  it('drops measurements on collapse and tears the observer down on disconnect', async () => {
+    const { grid, el, api } = await mountGrid();
+    setBodyViewportHeight(grid, 240);
+    const spacer = await waitFor(() => spacerOf(grid));
+
+    api.expandable.toggleRowExpansion('r1');
+    api.expandable.toggleRowExpansion('r4');
+    await waitFor(() => (spacer.style.height === '540px' ? true : null));
+
+    setDetailHeight(grid, 'r1', 200);
+    setDetailHeight(grid, 'r4', 300);
+    el.measureRenderedDetailRows();
+    expect(spacer.style.height).toBe('800px');
+    const observer = detailObserver(el);
+
+    api.expandable.toggleRowExpansion('r1');
+    await waitFor(() => (spacer.style.height === '600px' ? true : null));
+    expect(el.measuredDetailHeights.has('r1')).toBe(false);
+    expect(el.measuredDetailHeights.get('r4')).toBe(300);
+
+    api.expandable.collapseAllRows();
+    await waitFor(() => (spacer.style.height === '300px' ? true : null));
+    expect(el.measuredDetailHeights.size).toBe(0);
+
+    grid.remove();
+    expect(el.detailResizeObserver).toBeNull();
+    expect(el.observedDetailRows.size).toBe(0);
+    expect(el.measuredDetailHeights.size).toBe(0);
+    expect(observer.disconnected).toBe(true);
   });
 });
