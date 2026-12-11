@@ -974,10 +974,6 @@ function shouldFallbackPipeline(context: BuildGridPipelineContext): boolean {
   return shouldFallbackFiltering(context.columns);
 }
 
-function shouldFallbackTree(options: GridOptions, columns: readonly GridColumnDef[]): boolean {
-  return shouldFallbackFiltering(columns);
-}
-
 function shouldFallbackSorting(columns: readonly GridColumnDef[]): boolean {
   return columns.some(
     (column) =>
@@ -997,6 +993,17 @@ function findRowAndColumn(
   const row = rows.find((candidate) => candidate.id === position.rowId);
   const column = columns.find((candidate) => candidate.name === position.columnName);
   return row && column ? { row, column } : null;
+}
+
+// WASM returns deserialized records; callers expect the original live GridRow objects.
+function restoreOriginalRows(rows: readonly GridRow[], result: readonly GridRow[]): GridRow[] {
+  const byId = new Map(rows.map(row => [row.id, row]));
+  if (byId.size !== rows.length) throw new Error('Cannot map duplicate row identities');
+  return result.map(row => {
+    const original = byId.get(row.id);
+    if (!original) throw new Error('WASM returned an unknown row identity');
+    return original;
+  });
 }
 
 function syncGridRowFilterState(row: GridRow, nextState: WasmRowFilterState): void {
@@ -1289,7 +1296,7 @@ export const expandAllGridTreeRows: typeof tsRowState.expandAllGridTreeRows = (r
   );
 export const getGridTreeRowChildren: typeof tsRowState.getGridTreeRowChildren = (rows, rowId) =>
   withWasm(
-    (wasm) => wasm.get_grid_tree_row_children_js({ rows, rowId }),
+    (wasm) => restoreOriginalRows(rows, wasm.get_grid_tree_row_children_js({ rows, rowId })),
     () => tsRowState.getGridTreeRowChildren(rows, rowId),
   );
 export const addGridRowInvisibleReason: typeof tsRowState.addGridRowInvisibleReason = (
@@ -1348,13 +1355,13 @@ export const paginateGridRows: typeof tsPagination.paginateGridRows = (
 ) =>
   withWasm(
     (wasm) =>
-      wasm.paginate_grid_rows_js({
+      restoreOriginalRows(rows, wasm.paginate_grid_rows_js({
         rows,
         options: normalizeOptionsForWasm(options),
         currentPage,
         pageSize,
         totalItems,
-      }),
+      })),
     () => tsPagination.paginateGridRows(rows, options, currentPage, pageSize, totalItems),
   );
 export const isVirtualizationEnabled: typeof tsPagination.isVirtualizationEnabled = (
@@ -1390,11 +1397,16 @@ export const buildGridSavedState: typeof tsState.buildGridSavedState = (context)
     (wasm) => wasm.build_grid_saved_state_js(context),
     () => tsState.buildGridSavedState(context),
   );
-export const normalizeGridSavedState: typeof tsState.normalizeGridSavedState = (state) =>
-  withWasm(
-    (wasm) => wasm.normalize_grid_saved_state_js(state),
+export const normalizeGridSavedState: typeof tsState.normalizeGridSavedState = (state) => {
+  const pagination = state.pagination && typeof state.pagination === 'object'
+    ? tsState.normalizeGridSavedState({ pagination: state.pagination }).pagination
+    : state.pagination;
+  const input = pagination === state.pagination ? state : { ...state, pagination };
+  return withWasm(
+    (wasm) => wasm.normalize_grid_saved_state_js(input),
     () => tsState.normalizeGridSavedState(state),
   );
+};
 export const sanitizeDownloadFilename: typeof tsState.sanitizeDownloadFilename = (value) =>
   withWasm(
     (wasm) => wasm.sanitize_download_filename_js(value),
@@ -1498,75 +1510,27 @@ export const sortGridRows: typeof tsSorting.sortGridRows = (rows, columns, optio
     ? tsSorting.sortGridRows(rows, columns, options, sortState)
     : withWasm(
         (wasm) =>
-          wasm.sort_grid_rows_js({
+          restoreOriginalRows(rows, wasm.sort_grid_rows_js({
             rows,
             columns,
             options: normalizeOptionsForWasm(options),
             sortState,
-          }),
+          })),
         () => tsSorting.sortGridRows(rows, columns, options, sortState),
       );
 
-export const buildGridRows: typeof tsTree.buildGridRows = (
-  options,
-  rowSize,
-  hiddenRowReasons,
-  expandedRows,
-) =>
-  shouldFallbackTree(options, options.columnDefs)
-    ? tsTree.buildGridRows(options, rowSize, hiddenRowReasons, expandedRows)
-    : withWasm(
-        (wasm) =>
-          wasm.build_grid_rows_js({
-            options: normalizeOptionsForWasm(options),
-            rowSize,
-            hiddenRowReasons,
-            expandedRows,
-          }),
-        () => tsTree.buildGridRows(options, rowSize, hiddenRowReasons, expandedRows),
-      );
+// Building rows must retain caller entities, identity callbacks and GridRow methods.
+export const buildGridRows: typeof tsTree.buildGridRows = (...args) =>
+  tsTree.buildGridRows(...args);
 export const isTreeEnabled: typeof tsTree.isTreeEnabled = (options) =>
   withWasm(
     (wasm) => wasm.is_tree_enabled_js(normalizeOptionsForWasm(options)),
     () => tsTree.isTreeEnabled(options),
   );
-export const filterAndFlattenGridTreeRows: typeof tsTree.filterAndFlattenGridTreeRows = (
-  rows,
-  columns,
-  options,
-  activeFilters,
-  expandedTreeRows,
-  sortState,
-) =>
-  shouldFallbackTree(options, columns)
-    ? tsTree.filterAndFlattenGridTreeRows(
-        rows,
-        columns,
-        options,
-        activeFilters,
-        expandedTreeRows,
-        sortState,
-      )
-    : withWasm(
-        (wasm) =>
-          wasm.filter_and_flatten_grid_tree_rows_js({
-            rows,
-            columns: columns.map((column) => normalizeColumnForWasm(column)),
-            options: normalizeOptionsForWasm(options),
-            activeFilters,
-            expandedTreeRows,
-            sortState,
-          }),
-        () =>
-          tsTree.filterAndFlattenGridTreeRows(
-            rows,
-            columns,
-            options,
-            activeFilters,
-            expandedTreeRows,
-            sortState,
-          ),
-      );
+// Tree filtering mutates the live rows' visibility reasons, including rows
+// excluded from the result, so it must operate on the original instances.
+export const filterAndFlattenGridTreeRows: typeof tsTree.filterAndFlattenGridTreeRows = (...args) =>
+  tsTree.filterAndFlattenGridTreeRows(...args);
 
 export const buildGridDisplayItems: typeof tsGrouping.buildGridDisplayItems = (
   rows,
