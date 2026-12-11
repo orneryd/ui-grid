@@ -4,4 +4,5 @@
 - [x] Merge the additional icon markup fix.
 - [ ] Reach 90% product coverage with meaningful tests.
 - [ ] Verify the final combined release head and packed artifacts.
-- [ ] Open the release PR to main.
+- [x] Open the release PR to main.
+- [x] Count shared package execution from Vanilla, React, and Solid suites once in product coverage.
