@@ -143,6 +143,23 @@ describe('ui-grid-template interpolation', () => {
     expect(literal.shadowRoot!.querySelector('span')!.textContent).toBe('{{unresolved}}');
   });
 
+  it('preserves interpolated whitespace in style text', () => {
+    defineTemplate({ name: 'gtpl-style-value' }, '<style>:host { font-family: ${this.font}; }</style>');
+    const component = renderInstance('gtpl-style-value', { font: 'Open Sans' });
+    expect(component.shadowRoot!.querySelector('style')!.textContent).toContain('Open Sans');
+    component.setAttribute('font', '</style><img src=x>');
+    return flushMutations().then(() => {
+      expect(component.shadowRoot!.querySelector('img')).toBeNull();
+      expect(component.shadowRoot!.querySelector('style')!.textContent).toContain('</style><img src=x>');
+    });
+  });
+
+  it('preserves literal marker-like values and template text', () => {
+    defineTemplate({ name: 'gtpl-marker' }, '<i>__UI_GRID_BINDING_0__ ${this.value} {{other}}</i>');
+    const component = renderInstance('gtpl-marker', { value: '__UI_GRID_BINDING__1__', other: 'OK' });
+    expect(component.shadowRoot!.textContent).toBe('__UI_GRID_BINDING_0__ __UI_GRID_BINDING__1__ OK');
+  });
+
   it('keeps style blocks and their document order inside the shadow root', () => {
     defineTemplate(
       { name: 'gtpl-styled' },
