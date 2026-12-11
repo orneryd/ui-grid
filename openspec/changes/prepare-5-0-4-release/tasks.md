@@ -2,7 +2,8 @@
 - [x] Synchronize package and lock metadata and publish defaults to 5.0.4.
 - [x] Scope coverage reporting to product sources across five packages.
 - [x] Merge the additional icon markup fix.
-- [ ] Reach 90% product coverage with meaningful tests.
-- [ ] Verify the final combined release head and packed artifacts.
+- [x] Reach 90% product line coverage with meaningful tests (90.04% on combined code head).
+- [ ] Verify CI on the final release head; packed artifacts passed on the preceding code head.
+- [ ] Resolve the behavior of filtered matches beneath collapsed tree ancestors.
 - [x] Open the release PR to main.
 - [x] Count shared package execution from Vanilla, React, and Solid suites once in product coverage.
