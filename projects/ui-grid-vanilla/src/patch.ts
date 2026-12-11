@@ -556,7 +556,7 @@ export function patchExistingRows(
   for (let c = 0; c < bodyContainer.children.length; c++) {
     const node = bodyContainer.children[c] as HTMLElement;
     if (node.matches('.ui-grid-group-row-container')) {
-      const groupCell = directChild(node, 'ui-grid-group-row, .ui-grid-group-row');
+      const groupCell = directChild(node, '[part="group-row"], .ui-grid-group-row');
       const id = groupCell?.dataset['group'];
       if (groupCell && id) groupEls.set(id, { row: node, cell: groupCell });
       continue;
