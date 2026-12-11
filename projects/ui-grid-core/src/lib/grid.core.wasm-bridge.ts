@@ -746,63 +746,67 @@ function collectWasmSerializationIssues(
     return;
   }
   seen.add(value as object);
+  try {
 
-  if (value instanceof Date) {
-    issues.push({ path, kind: 'date', constructorName: 'Date' });
-    return;
-  }
-  if (value instanceof RegExp) {
-    issues.push({ path, kind: 'regexp', constructorName: 'RegExp' });
-    return;
-  }
-  if (value instanceof Map) {
-    issues.push({ path, kind: 'map', constructorName: 'Map' });
-    return;
-  }
-  if (value instanceof Set) {
-    issues.push({ path, kind: 'set', constructorName: 'Set' });
-    return;
-  }
-  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
-    issues.push({
-      path,
-      kind: 'binary',
-      constructorName: (value as { constructor?: { name?: string } }).constructor?.name,
-    });
-    return;
-  }
-  if (value instanceof Error) {
-    issues.push({ path, kind: 'error', constructorName: value.constructor.name });
-    return;
-  }
-  if (value instanceof Promise) {
-    issues.push({ path, kind: 'promise', constructorName: 'Promise' });
-    return;
-  }
+    if (value instanceof Date) {
+      issues.push({ path, kind: 'date', constructorName: 'Date' });
+      return;
+    }
+    if (value instanceof RegExp) {
+      issues.push({ path, kind: 'regexp', constructorName: 'RegExp' });
+      return;
+    }
+    if (value instanceof Map) {
+      issues.push({ path, kind: 'map', constructorName: 'Map' });
+      return;
+    }
+    if (value instanceof Set) {
+      issues.push({ path, kind: 'set', constructorName: 'Set' });
+      return;
+    }
+    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
+      issues.push({
+        path,
+        kind: 'binary',
+        constructorName: (value as { constructor?: { name?: string } }).constructor?.name,
+      });
+      return;
+    }
+    if (value instanceof Error) {
+      issues.push({ path, kind: 'error', constructorName: value.constructor.name });
+      return;
+    }
+    if (value instanceof Promise) {
+      issues.push({ path, kind: 'promise', constructorName: 'Promise' });
+      return;
+    }
 
-  if (Array.isArray(value)) {
-    for (const [index, entry] of value.entries()) {
-      collectWasmSerializationIssues(entry, `${path}[${index}]`, maxDepth - 1, issues, seen);
+    if (Array.isArray(value)) {
+      for (const [index, entry] of value.entries()) {
+        collectWasmSerializationIssues(entry, `${path}[${index}]`, maxDepth - 1, issues, seen);
+        if (issues.length >= 25) {
+          return;
+        }
+      }
+      return;
+    }
+
+    if (!isPlainObject(value as object)) {
+      issues.push({
+        path,
+        kind: 'class-instance',
+        constructorName: (value as { constructor?: { name?: string } }).constructor?.name,
+      });
+    }
+
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      collectWasmSerializationIssues(entry, `${path}.${key}`, maxDepth - 1, issues, seen);
       if (issues.length >= 25) {
         return;
       }
     }
-    return;
-  }
-
-  if (!isPlainObject(value as object)) {
-    issues.push({
-      path,
-      kind: 'class-instance',
-      constructorName: (value as { constructor?: { name?: string } }).constructor?.name,
-    });
-  }
-
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-    collectWasmSerializationIssues(entry, `${path}.${key}`, maxDepth - 1, issues, seen);
-    if (issues.length >= 25) {
-      return;
-    }
+  } finally {
+    seen.delete(value as object);
   }
 }
 
