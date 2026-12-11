@@ -225,6 +225,17 @@ describe('GridSavedState contract', () => {
     expect(plan.focusedCell).toEqual({ rowId: '__proto__', columnName: 'name' });
   });
 
+  it('preserves empty saved slices so restoration can clear later changes', () => {
+    const plan = createGridRestoreMutationPlan({
+      activeFilters: {}, groupByColumns: [], pinnedColumns: {},
+      sortState: { columnName: null, direction: SORT_DIRECTIONS.none },
+    });
+    expect(plan.filters).toEqual({});
+    expect(plan.grouping).toEqual([]);
+    expect(plan.pinning).toEqual({});
+    expect(plan.sort).toEqual({ columnName: null, direction: SORT_DIRECTIONS.none });
+  });
+
   it('preserves special row IDs in runtime expansion maps without modifying object prototypes', () => {
     const expanded = JSON.parse('{"__proto__":true,"constructor":true}');
     const plan = createGridRestoreMutationPlan({ expandedRows: expanded, expandedTreeRows: expanded, collapsedGroups: expanded });
