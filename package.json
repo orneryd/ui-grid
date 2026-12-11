@@ -1,6 +1,6 @@
 {
   "name": "ui-grid",
-  "version": "5.0.3",
+  "version": "5.0.4",
   "scripts": {
     "ng": "ng",
     "build:solid": "node scripts/build-solid.mjs",
@@ -21,7 +21,7 @@
     "publish:package": "npm publish ./dist/npm-package --access public",
     "watch": "ng build --watch --configuration development",
     "test": "npm run prepare:wasm && npm run build:core && ng test --watch=false && npm test --prefix projects/ui-grid-core && npm test --prefix projects/ui-grid-react && npm test --prefix projects/ui-grid-vanilla",
-    "test:coverage": "npm run prepare:wasm && npm run build:core && ng test --watch=false && npm run test:coverage --prefix projects/ui-grid-core && npm run test:coverage --prefix projects/ui-grid-react && npm run test:coverage --prefix projects/ui-grid-vanilla",
+    "test:coverage": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-vanilla && ng test uiGrid --watch=false --coverage --coverage-include='projects/ui-grid/src/**/*.ts' --coverage-reporters=lcov && npm run test:coverage --prefix projects/ui-grid-core && npm run test:coverage --prefix projects/ui-grid-react && npm run test:coverage --prefix projects/ui-grid-vanilla && npm run test:coverage --prefix projects/ui-grid-solid && node scripts/merge-product-coverage.mjs",
     "test:angular": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-react && ng test --watch=false",
     "build:react": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-vanilla && npm run build --prefix projects/ui-grid-react",
     "test:react": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-vanilla && npm test --prefix projects/ui-grid-react",
