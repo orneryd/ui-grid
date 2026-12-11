@@ -82,8 +82,9 @@ class ExpandableHostComponent {
 class CellTemplateHostComponent {
   readonly cell = viewChild.required<TemplateRef<unknown>>('cell');
   readonly data = signal([{ key: 'a', name: 'Before' }]);
+  readonly useIdentity = signal(true);
   readonly options = computed<GridOptions>(() => ({
-    id: 'identity-grid', data: this.data(), rowIdentity: row => String(row['key']),
+    id: 'identity-grid', data: this.data(), rowIdentity: this.useIdentity() ? row => String(row['key']) : undefined,
     columnDefs: [{ name: 'name', cellTemplate: this.cell() }],
   }));
 }
@@ -168,6 +169,21 @@ describe('UiGridComponent (vanilla wrapper)', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(grid.querySelector('[slot="cell-name-a"]')).toBe(slot);
+    expect(slot?.textContent).toContain('After');
+  });
+
+  it('refreshes a cell template with the default index-based identity', async () => {
+    const fixture = TestBed.createComponent(CellTemplateHostComponent);
+    fixture.componentInstance.useIdentity.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('ui-grid-element')!;
+    const slot = grid.querySelector('[slot="cell-name-identity-grid-0"]');
+    expect(slot).not.toBeNull();
+    fixture.componentInstance.data.set([{ key: 'a', name: 'After' }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('[slot="cell-name-identity-grid-0"]')).toBe(slot);
     expect(slot?.textContent).toContain('After');
   });
 
