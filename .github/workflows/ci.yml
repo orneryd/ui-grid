@@ -12,6 +12,8 @@ on:
       - 'projects/ui-grid-vanilla/**'
       - 'projects/ui-grid-solid/**'
       - 'scripts/merge-product-coverage.mjs'
+      - 'scripts/merge-core-coverage.mjs'
+      - 'scripts/coverage-*-cross.config.*'
       - 'scripts/materialize-wasm.mjs'
       - 'src/main.element.ts'
       - 'src/app/grid-library-coverage.spec.ts'
@@ -55,7 +57,7 @@ jobs:
 
       - name: Measure product coverage
         run: |
-          node --test scripts/merge-product-coverage.test.mjs
+          node --test scripts/merge-product-coverage.test.mjs scripts/merge-core-coverage.test.mjs
           npm run test:coverage
 
       - name: Publish coverage to Coveralls
