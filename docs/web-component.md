@@ -204,6 +204,25 @@ After each render the grid fires one event per kind with `{ added, removed, upda
 
 The grid renders its filter cells, group rows and pager as custom elements: `ui-grid-filter-cell`, `ui-grid-group-row` and `ui-grid-pagination`. To replace one but keep the grid's layout (pinning, sticky positioning, horizontal scroll sync), define your own element under the same tag **before** the grid element is defined. The grid skips tags that already exist. This applies to every grid on the page.
 
+For a single grid, register your own autonomous custom elements and select their tag names with `options.components`:
+
+```ts
+grid.options = {
+  ...grid.options,
+  components: {
+    headerCell: 'my-header-cell',
+    bodyCell: 'my-body-cell',
+    filterCell: 'my-filter-cell',
+    groupRow: 'my-group-row',
+    pagination: 'my-grid-pagination',
+  },
+};
+```
+
+Unspecified components use the default tags; other grids are unaffected. Define each custom element with `customElements.define` before mounting the grid. Changing these options rebuilds the grid shell. Malformed tag strings fall back to the default tag. Replacement elements must implement the same attributes and events as their built-in counterparts.
+
+`ui-grid-header-cell` and `ui-grid-body-cell` hosts receive the same `role`, `part`, `data-*` attributes, classes, inline positioning, and children as their default counterparts. Keep the header action buttons and the body cell shell in the light DOM so grid event delegation, keyboard navigation, editing, and framework slots continue to work.
+
 `ui-grid-filter-cell` contract:
 - **Attributes** (observe them): `data-column`, `data-value`, `data-placeholder`, `data-disabled` (`"true"` when the column can't be filtered), `data-pinned`, `data-pinned-left-last`, `data-pinned-right-first`, and `data-sticky-style` (inline `left`/`right` offset for pinned columns).
 - **Host classes and style** (set them from the attributes, as the built-in cell does): `filter-cell`, plus `is-pinned`, `is-pinned-left-last`, `is-pinned-right-first`; apply `data-sticky-style` as the host's `style`.
@@ -212,6 +231,10 @@ The grid renders its filter cells, group rows and pager as custom elements: `ui-
 `ui-grid-group-row` contract:
 - **Attributes:** `data-field` (column name), `data-column-label` (column header), `data-label` (group value), `data-count`, `data-rows-suffix` (already singular for one row), `data-depth`, `data-collapsed`, `data-disclosure-label`, `data-icon-path`, `data-icon-view-box`.
 - **Toggling:** the grid sets `data-action="toggle-group"` and `data-group` on the host; keep them, and clicks collapse and expand the group.
+
+### Filtering tree rows
+
+When a column filter matches a descendant, the grid temporarily reveals its ancestor path. This automatic expansion does not change saved tree expansion. You can collapse or expand a revealed branch; a new filter clears those temporary collapse choices, and clearing filters restores the saved expansion state.
 
 ### State API
 

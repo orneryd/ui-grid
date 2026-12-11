@@ -1,5 +1,30 @@
 # Changelog
 
+## v5.0.4
+
+### Added
+
+- **Per-grid component overrides** (#7416) — choose custom header, body, filter, group-row, and pagination elements per grid (#7432).
+
+### Fixed
+
+- **Accessible grid structure** (#7412) — rows and cells expose roles and positions, with keyboard-accessible pin menus.
+- **Column filter names** (#7415) — default filter inputs include the column name for assistive technology.
+- **Saved-state contract** (#7417) — public types match saved payloads, and restore handles the prior declared aliases.
+- **Icon and pagination markup** (#7419) — configured values remain text and attribute data when rendered.
+- **Expanded virtual rows** (#7418) — configured and measured detail heights are included in scroll offsets and spacer height. Unmeasured off-screen detail rows use their configured height until rendered.
+- **React cell templates** (#7441) — refresh projected cells when rows use custom or default identities.
+- **WASM bridge** (#7433, #7442) — preserve live row objects and normalize saved pagination consistently; serialization auditing no longer mistakes shared values for cycles.
+- **Declarative templates** (#7436, #7437) — interpolate values without turning data into HTML structure, while preserving text in styles and attributes.
+- **Filtered trees** — reveal matching descendants beneath collapsed ancestors without changing saved expansion state; branches can still be collapsed while a filter is active.
+- **Tree and export events** (#7426, #7427, #7429) — emit the correct tree transition events, preserve collapsed state, and honor effective exporter options.
+- **Benchmark events** (#7440) — emit one completion event for each mounted-grid benchmark.
+
+### Changed
+
+- **Product coverage reporting** — report scoped source coverage across Angular, Core, React, Solid and Vanilla instead of mixing generated bundles and demo code into the published report.
+- **Dependencies** — refresh affected transitive development dependencies.
+
 ## v5.0.3
 
 Fixes reported from integrating 5.0.2 into a Next.js and React app.
