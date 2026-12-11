@@ -806,7 +806,6 @@ export class UiGridStandaloneElement extends HTMLElement {
         renderedItems: currentSnapshot.pipeline.displayItems.length,
       };
 
-      controller.gridApi.core.raise.benchmarkComplete(result);
       return result;
     })();
   }
