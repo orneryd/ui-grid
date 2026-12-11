@@ -1,0 +1,7 @@
+- [x] Integrate the five issue PRs into the release branch.
+- [x] Synchronize package and lock metadata and publish defaults to 5.0.4.
+- [x] Scope coverage reporting to product sources across five packages.
+- [x] Merge the additional icon markup fix.
+- [ ] Reach 90% product coverage with meaningful tests.
+- [ ] Verify the final combined release head and packed artifacts.
+- [ ] Open the release PR to main.
