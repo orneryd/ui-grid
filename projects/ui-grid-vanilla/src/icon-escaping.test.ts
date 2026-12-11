@@ -17,6 +17,7 @@ describe('icon markup attributes', () => {
       id: 'icons', data: [{ id: '1', name: 'A' }, { id: '2', name: 'A' }],
       columnDefs: [{ name: 'name' }], enableGrouping: true, grouping: { groupBy: ['name'] },
       enablePagination: true, paginationPageSize: 1,
+      labels: { paginationNext: '<img data-injected="yes">' },
       iconOverrides: { groupExpanded: { path: 'M0" data-injected="yes' }, paginationNext: { path: 'M0" data-injected="yes' } },
     } as any);
     expect(grid.shadowRoot!.querySelector('[data-injected]')).toBeNull();
@@ -24,6 +25,7 @@ describe('icon markup attributes', () => {
     expect(group?.getAttribute('data-icon-path')).toBe('M0" data-injected="yes');
     const pager = grid.shadowRoot!.querySelector('ui-grid-pagination');
     expect(pager?.shadowRoot?.querySelector('[data-injected]')).toBeNull();
+    expect(pager?.shadowRoot?.querySelector('[data-action=page-next]')?.getAttribute('aria-label')).toBe('<img data-injected="yes">');
     expect(pager?.shadowRoot?.querySelector('[data-action=page-next] path')?.getAttribute('d')).toBe('M0\" data-injected=\"yes');
     container.remove();
   });
