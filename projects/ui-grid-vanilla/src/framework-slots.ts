@@ -424,6 +424,11 @@ export class FrameworkSlotBridge {
     this.flush(); // pending maps are empty → every `last` entry becomes a removal.
   }
 
+  private eventConstructor(): typeof CustomEvent {
+    const ownerDocument = (this.host as EventTarget & { ownerDocument?: Document }).ownerDocument;
+    return ownerDocument?.defaultView?.CustomEvent ?? CustomEvent;
+  }
+
   private diffAndEmit<TSlot extends { slotName: string }>(
     previous: Map<string, TSlot>,
     current: Map<string, TSlot>,
@@ -443,7 +448,7 @@ export class FrameworkSlotBridge {
     }
     if (added.length === 0 && removed.length === 0 && updated.length === 0) return;
     this.host.dispatchEvent(
-      new CustomEvent<FrameworkSlotDelta<TSlot>>(eventName, {
+      new (this.eventConstructor())<FrameworkSlotDelta<TSlot>>(eventName, {
         detail: { added, removed, updated },
         bubbles: false,
         composed: false,
@@ -462,7 +467,7 @@ export class FrameworkSlotBridge {
     const removed: TSlot[] = previous ? [previous] : [];
     for (const eventName of eventNames) {
       this.host.dispatchEvent(
-        new CustomEvent<FrameworkSlotDelta<TSlot>>(eventName, {
+        new (this.eventConstructor())<FrameworkSlotDelta<TSlot>>(eventName, {
           detail: { added, removed, updated: [] },
           bubbles: false,
           composed: false,
