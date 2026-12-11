@@ -232,6 +232,10 @@ Unspecified components use the default tags; other grids are unaffected. Define 
 - **Attributes:** `data-field` (column name), `data-column-label` (column header), `data-label` (group value), `data-count`, `data-rows-suffix` (already singular for one row), `data-depth`, `data-collapsed`, `data-disclosure-label`, `data-icon-path`, `data-icon-view-box`.
 - **Toggling:** the grid sets `data-action="toggle-group"` and `data-group` on the host; keep them, and clicks collapse and expand the group.
 
+### Filtering tree rows
+
+When a column filter matches a descendant, the grid temporarily reveals its ancestor path. This automatic expansion does not change saved tree expansion. You can collapse or expand a revealed branch; a new filter clears those temporary collapse choices, and clearing filters restores the saved expansion state.
+
 ### State API
 
 The vanilla element exposes `getState()` and `setState()` methods for save/restore:

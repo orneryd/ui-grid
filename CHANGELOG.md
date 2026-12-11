@@ -16,6 +16,7 @@
 - **React cell templates** (#7441) — refresh projected cells when rows use custom or default identities.
 - **WASM bridge** (#7433, #7442) — preserve live row objects and normalize saved pagination consistently; serialization auditing no longer mistakes shared values for cycles.
 - **Declarative templates** (#7436, #7437) — interpolate values without turning data into HTML structure, while preserving text in styles and attributes.
+- **Filtered trees** — reveal matching descendants beneath collapsed ancestors without changing saved expansion state; branches can still be collapsed while a filter is active.
 - **Tree and export events** (#7426, #7427, #7429) — emit the correct tree transition events, preserve collapsed state, and honor effective exporter options.
 - **Benchmark events** (#7440) — emit one completion event for each mounted-grid benchmark.
 

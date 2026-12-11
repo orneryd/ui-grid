@@ -35,7 +35,7 @@ import {
   gridFilterPlaceholder,
   gridGroupingButtonLabel,
   gridSortButtonLabel,
-  gridTreeToggleLabelForRow,
+  gridTreeToggleLabel,
   headerLabel,
   isGridColumnFilterable,
   isGridColumnGrouped,
@@ -296,6 +296,7 @@ export class VanillaGridController {
   private hiddenRowReasons: Record<string, string[]> = {};
   private expandedRows: Record<string, boolean> = {};
   private expandedTreeRows: Record<string, boolean> = {};
+  private readonly filterCollapsedTreeRows = new Set<string>();
   private pinnedColumns: PinnedColumnState = {};
   private columnOrder: string[] = [];
   private columnWidthOverrides: Record<string, string> = {};
@@ -427,6 +428,12 @@ export class VanillaGridController {
       },
       treeGetState: () => ({ ...this.expandedTreeRows }),
       treeSetState: (state) => {
+        this.filterCollapsedTreeRows.clear();
+        if (this.pipeline.filteredExpandedTreeRows) {
+          for (const [id, expanded] of Object.entries(state)) {
+            if (!expanded) this.filterCollapsedTreeRows.add(id);
+          }
+        }
         this.expandedTreeRows = { ...state };
         this.refresh();
       },
@@ -692,6 +699,7 @@ export class VanillaGridController {
       hiddenRowReasons: this.hiddenRowReasons,
       expandedRows: this.expandedRows,
       expandedTreeRows: this.expandedTreeRows,
+      filterCollapsedTreeRows: this.filterCollapsedTreeRows,
       currentPage: this.currentPage,
       pageSize: this.pageSize,
       rowSize: this.getRowSize(),
@@ -773,6 +781,7 @@ export class VanillaGridController {
   }
 
   setFilter(columnName: string, value: string): void {
+    if (this.activeFilters[columnName] !== value) this.filterCollapsedTreeRows.clear();
     updateGridFilterCommand(
       this.gridApi,
       (updater) => {
@@ -787,6 +796,7 @@ export class VanillaGridController {
   }
 
   clearAllFilters(): void {
+    this.filterCollapsedTreeRows.clear();
     clearGridFiltersCommand(this.gridApi, (next) => {
       this.activeFilters = next;
     });
@@ -903,6 +913,10 @@ export class VanillaGridController {
 
   toggleTreeRow(row: GridRow | GridRecord | string): void {
     const rowId = this.resolveRowId(row);
+    if (this.pipeline.filteredExpandedTreeRows) {
+      this.setTreeRowExpanded(row, !this.pipeline.filteredExpandedTreeRows.has(rowId));
+      return;
+    }
     toggleGridTreeRowCommand(
       this.gridApi,
       this.expandedTreeRows,
@@ -916,6 +930,7 @@ export class VanillaGridController {
   }
 
   expandAllTreeRows(): void {
+    this.filterCollapsedTreeRows.clear();
     expandAllGridTreeRowsCommand(
       (data) => this.buildRowsFromData(data),
       this.options.data,
@@ -928,11 +943,21 @@ export class VanillaGridController {
 
   collapseAllTreeRows(): void {
     this.expandedTreeRows = {};
+    this.filterCollapsedTreeRows.clear();
+    if (this.pipeline.filteredExpandedTreeRows) {
+      for (const row of this.buildRowsFromData(this.options.data)) {
+        if (row.hasChildren) this.filterCollapsedTreeRows.add(row.id);
+      }
+    }
     this.refresh();
   }
 
   setTreeRowExpanded(row: GridRow | GridRecord | string, expanded: boolean): void {
     const rowId = this.resolveRowId(row);
+    if (this.pipeline.filteredExpandedTreeRows) {
+      if (expanded) this.filterCollapsedTreeRows.delete(rowId);
+      else this.filterCollapsedTreeRows.add(rowId);
+    }
     setGridTreeRowExpandedCommand(
       this.gridApi,
       this.expandedTreeRows,
@@ -1687,11 +1712,13 @@ export class VanillaGridController {
   }
 
   isTreeRowExpanded(row: GridRow): boolean {
-    return isGridTreeRowExpanded(this.expandedTreeRows, row);
+    return this.pipeline.filteredExpandedTreeRows
+      ? this.pipeline.filteredExpandedTreeRows.has(row.id)
+      : isGridTreeRowExpanded(this.expandedTreeRows, row);
   }
 
   treeToggleLabel(row: GridRow): string {
-    return gridTreeToggleLabelForRow(this.expandedTreeRows, row, this.labels);
+    return gridTreeToggleLabel(this.isTreeRowExpanded(row), this.labels);
   }
 
   expandToggleLabel(row: GridRow): string {
@@ -1786,7 +1813,10 @@ export class VanillaGridController {
     const pagination = plan.pagination;
 
     if (plan.sort) this.sortState = { ...plan.sort };
-    if (plan.filters) this.activeFilters = { ...plan.filters };
+    if (plan.filters) {
+      this.activeFilters = { ...plan.filters };
+      this.filterCollapsedTreeRows.clear();
+    }
     if (plan.grouping) this.groupByColumns = [...plan.grouping];
     if (plan.collapsedGroups) this.collapsedGroups = { ...plan.collapsedGroups };
     if (plan.pinning) this.pinnedColumns = { ...plan.pinning };
@@ -1795,7 +1825,10 @@ export class VanillaGridController {
     if (pagination?.currentPage !== undefined) this.currentPage = pagination.currentPage;
     if (pagination?.pageSize !== undefined) this.pageSize = pagination.pageSize;
     if (plan.expandable) this.expandedRows = { ...plan.expandable };
-    if (plan.treeView) this.expandedTreeRows = { ...plan.treeView };
+    if (plan.treeView) {
+      this.expandedTreeRows = { ...plan.treeView };
+      this.filterCollapsedTreeRows.clear();
+    }
     if (plan.selectedRowIds) {
       // Rebuild the selection Set in place — selectedRowIds is readonly on
       // GridSelectionState so we mutate the existing collection rather
@@ -1903,6 +1936,7 @@ export class VanillaGridController {
       hiddenRowReasons: this.hiddenRowReasons,
       expandedRows: this.expandedRows,
       expandedTreeRows: this.expandedTreeRows,
+      filterCollapsedTreeRows: this.filterCollapsedTreeRows,
       currentPage: this.currentPage,
       pageSize: this.pageSize,
       rowSize: this.getRowSize(),
@@ -2089,6 +2123,7 @@ export class VanillaGridController {
           hiddenRowReasons: this.hiddenRowReasons,
           expandedRows: this.expandedRows,
           expandedTreeRows: this.expandedTreeRows,
+          filterCollapsedTreeRows: this.filterCollapsedTreeRows,
           currentPage: this.currentPage,
           pageSize: this.pageSize,
           rowSize: this.getRowSize(),

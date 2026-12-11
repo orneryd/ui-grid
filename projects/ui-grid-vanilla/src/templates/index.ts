@@ -58,8 +58,8 @@ export function expandableRowMarkup(
   return `<div part="expandable-row" class="expandable-row ui-grid-row ui-grid-expandable-row" role="row" data-row="${escapeHtml(rowId)}" aria-rowindex="${rowIndex}" style="grid-column:1 / -1"><div role="gridcell" aria-colindex="1"${colspan}>${expandableContent}</div></div>`;
 }
 
-export function treeToggleMarkup(rowId: string, toggleLabel: string, iconViewBox: string, iconPath: string): string {
-  return `<button type="button" class="row-toggle" data-action="toggle-tree" data-row="${rowId}" aria-label="${toggleLabel}">${iconMarkup('toggle-icon', iconViewBox, iconPath)}<span class="sr-only">${toggleLabel}</span></button>`;
+export function treeToggleMarkup(rowId: string, toggleLabel: string, iconViewBox: string, iconPath: string, expanded: boolean): string {
+  return `<button type="button" class="row-toggle" data-action="toggle-tree" data-row="${rowId}" aria-expanded="${expanded}" aria-label="${toggleLabel}">${iconMarkup('toggle-icon', iconViewBox, iconPath)}<span class="sr-only">${toggleLabel}</span></button>`;
 }
 
 export function expandToggleMarkup(rowId: string, toggleLabel: string, iconViewBox: string, iconPath: string): string {

@@ -1,6 +1,6 @@
 import { GridColumnDef, GridOptions, GridRecord, GridRow, SortState } from './grid.models';
 import { getPathValue } from './grid.utils';
-import { clearGridFilterReasons, matchesGridRowFilters } from './grid.core.filtering';
+import { clearGridFilterReasons, hasActiveGridColumnFilters, matchesGridRowFilters } from './grid.core.filtering';
 import { sortGridRows } from './grid.core.sorting';
 
 export function isTreeEnabled(options: GridOptions): boolean {
@@ -88,8 +88,12 @@ export function filterAndFlattenGridTreeRows(
   options: GridOptions,
   activeFilters: Readonly<Record<string, string>>,
   expandedTreeRows: Readonly<Record<string, boolean>>,
-  sortState: SortState
+  sortState: SortState,
+  filterCollapsedTreeRows?: ReadonlySet<string>,
+  filteredExpandedTreeRows?: Set<string>,
 ): GridRow[] {
+  const filtering = hasActiveGridColumnFilters(options, columns, activeFilters);
+  const matchingParents = filtering ? new Set<string>() : undefined;
   const rowsByParent = new Map<string | null, GridRow[]>();
   for (const row of rows) {
     const bucket = rowsByParent.get(row.parentId) ?? [];
@@ -113,11 +117,16 @@ export function filterAndFlattenGridTreeRows(
     const selfIncluded = matchesGridRowFilters(row, columns, options, activeFilters);
     if (childIncluded) {
       clearGridFilterReasons(row);
+      matchingParents?.add(row.id);
     }
 
     const include = row.visible && (selfIncluded || childIncluded);
     if (include) {
       included.add(row.id);
+      if (filtering && row.hasChildren && !filterCollapsedTreeRows?.has(row.id) &&
+          (expandedTreeRows[row.id] === true || childIncluded)) {
+        filteredExpandedTreeRows?.add(row.id);
+      }
     }
 
     return include;
@@ -137,7 +146,9 @@ export function filterAndFlattenGridTreeRows(
     );
     for (const row of siblings) {
       flattened.push(row);
-      if (row.hasChildren && expandedTreeRows[row.id]) {
+      const expanded = row.hasChildren && (!filtering || !filterCollapsedTreeRows?.has(row.id)) &&
+        (expandedTreeRows[row.id] === true || (filtering && matchingParents?.has(row.id)));
+      if (expanded) {
         flatten(row.id);
       }
     }
