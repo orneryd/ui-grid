@@ -9,6 +9,8 @@
  * This avoids the DOM→string→DOM round-trip that toHTML() would cause.
  */
 
+import { escapeHtml } from '../utils/dom';
+
 export function iconMarkup(svgClass: string, viewBox: string, path: string): string {
   return `<svg class="${svgClass}" viewBox="${viewBox}" aria-hidden="true" focusable="false"><path d="${path}"></path></svg>`;
 }
@@ -47,12 +49,13 @@ export function emptyDataMarkup(heading: string, description: string): string {
  * row in the grid's row sequence, and a single `gridcell` spanning every
  * column to hold the detail content. */
 export function expandableRowMarkup(
+  rowId: string,
   expandableContent: string,
   rowIndex: number,
   columnCount: number,
 ): string {
   const colspan = columnCount > 1 ? ` aria-colspan="${columnCount}"` : '';
-  return `<div part="expandable-row" class="expandable-row ui-grid-row ui-grid-expandable-row" role="row" aria-rowindex="${rowIndex}" style="grid-column:1 / -1"><div role="gridcell" aria-colindex="1"${colspan}>${expandableContent}</div></div>`;
+  return `<div part="expandable-row" class="expandable-row ui-grid-row ui-grid-expandable-row" role="row" data-row="${escapeHtml(rowId)}" aria-rowindex="${rowIndex}" style="grid-column:1 / -1"><div role="gridcell" aria-colindex="1"${colspan}>${expandableContent}</div></div>`;
 }
 
 export function treeToggleMarkup(rowId: string, toggleLabel: string, iconViewBox: string, iconPath: string): string {

@@ -223,7 +223,7 @@ export function renderDisplayItem(
 
   if (item.kind === 'expandable') {
     const row = (item as DisplayItem & { row: GridRow }).row;
-    return expandableRowMarkup(renderExpandableTemplate(el, row), rowIndex, columnCount);
+    return expandableRowMarkup(row.id, renderExpandableTemplate(el, row), rowIndex, columnCount);
   }
 
   if (!isRowItem(item)) return '';
