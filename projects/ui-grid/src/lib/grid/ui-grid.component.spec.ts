@@ -75,6 +75,19 @@ class ExpandableHostComponent {
   readonly gridApi = this.registeredApi;
 }
 
+@Component({
+  imports: [UiGridComponent],
+  template: `<ng-template #cell let-value>{{ value }}</ng-template><app-ui-grid [options]="options()" />`,
+})
+class CellTemplateHostComponent {
+  readonly cell = viewChild.required<TemplateRef<unknown>>('cell');
+  readonly data = signal([{ key: 'a', name: 'Before' }]);
+  readonly options = computed<GridOptions>(() => ({
+    id: 'identity-grid', data: this.data(), rowIdentity: row => String(row['key']),
+    columnDefs: [{ name: 'name', cellTemplate: this.cell() }],
+  }));
+}
+
 describe('UiGridComponent (vanilla wrapper)', () => {
   beforeAll(async () => {
     await defineStandaloneUiGridElement('ui-grid-element');
@@ -82,7 +95,7 @@ describe('UiGridComponent (vanilla wrapper)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [UiGridComponent, SimpleHostComponent, ExpandableHostComponent],
+      imports: [UiGridComponent, SimpleHostComponent, ExpandableHostComponent, CellTemplateHostComponent],
     }).compileComponents();
   });
 
@@ -142,6 +155,20 @@ describe('UiGridComponent (vanilla wrapper)', () => {
     await fixture.whenStable();
 
     expect(gridApi.core.getVisibleRows()).toHaveLength(1);
+  });
+
+  it('refreshes an existing cell template when a custom row identity is used', async () => {
+    const fixture = TestBed.createComponent(CellTemplateHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('ui-grid-element')!;
+    const slot = grid.querySelector('[slot="cell-name-a"]');
+    expect(slot).not.toBeNull();
+    fixture.componentInstance.data.set([{ key: 'a', name: 'After' }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('[slot="cell-name-a"]')).toBe(slot);
+    expect(slot?.textContent).toContain('After');
   });
 
   it('cleans up the element on destroy', async () => {
