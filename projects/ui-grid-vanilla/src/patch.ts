@@ -580,7 +580,7 @@ export function patchExistingRows(
     }
     const rowId = node.dataset['row'];
     if (!rowId) continue;
-    if (node.matches('ui-grid-body-cell[data-column]')) {
+    if (node.matches('[part="body-cell"][data-column]')) {
       // Body container holding bare cells (no row wrapper).
       collectRowCell(cellEls, rowId, node);
       continue;
@@ -588,7 +588,7 @@ export function patchExistingRows(
     rowEls.set(rowId, node);
     for (let i = 0; i < node.children.length; i++) {
       const child = node.children[i] as HTMLElement;
-      if (child.matches('ui-grid-body-cell[data-column]')) {
+      if (child.matches('[part="body-cell"][data-column]')) {
         collectRowCell(cellEls, rowId, child);
       }
     }
