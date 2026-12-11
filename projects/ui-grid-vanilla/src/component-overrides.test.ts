@@ -65,9 +65,11 @@ describe('per-grid building components', () => {
     document.body.append(container);
     const grid = await mountVanillaUiGrid(container, {
       id: 'invalid-component', data: [{ name: 'A' }], columnDefs: [{ name: 'name' }],
-      enableFiltering: true, components: { filterCell: 'x-filter><img src=x>' },
+      enableFiltering: true, components: { filterCell: 'x-filter><img src=x>', headerCell: 'x-header><img src=x>', bodyCell: 'x-body><img src=x>' },
     });
     expect(grid.shadowRoot!.querySelector('ui-grid-filter-cell')).not.toBeNull();
+    expect(grid.shadowRoot!.querySelector('ui-grid-header-cell')).not.toBeNull();
+    expect(grid.shadowRoot!.querySelector('ui-grid-body-cell')).not.toBeNull();
     expect(grid.shadowRoot!.querySelector('img')).toBeNull();
   });
 
@@ -95,6 +97,81 @@ describe('per-grid building components', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(grid.shadowRoot!.querySelectorAll('.body-cell')).toHaveLength(1);
     expect(grid.shadowRoot!.querySelector('.body-cell')?.textContent).toContain('Alpha');
+  });
+
+  it('supports per-grid header and body tags across patching and option changes', async () => {
+    class ExampleHeader extends HTMLElement {}
+    class ExampleBody extends HTMLElement {}
+    if (!customElements.get('example-header')) customElements.define('example-header', ExampleHeader);
+    if (!customElements.get('example-body')) customElements.define('example-body', ExampleBody);
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    document.body.append(first, second);
+    const options = {
+      id: 'custom-cells', data: [{ id: '1', name: 'Alpha' }, { id: '2', name: 'Gamma' }],
+      columnDefs: [{ name: 'name' }], enableSorting: true,
+      components: { headerCell: 'example-header', bodyCell: 'example-body' },
+    };
+    const custom = await mountVanillaUiGrid(first, options);
+    const standard = await mountVanillaUiGrid(second, { ...options, id: 'default-cells', components: undefined });
+    const root = custom.shadowRoot!;
+    const header = root.querySelector('example-header')!;
+    const body = root.querySelector('example-body')!;
+    expect(header).toBeInstanceOf(customElements.get('example-header')!);
+    expect(body).toBeInstanceOf(customElements.get('example-body')!);
+    expect(header.getAttribute('role')).toBe('columnheader');
+    expect(body.getAttribute('role')).toBe('gridcell');
+    expect(body.textContent).toContain('Alpha');
+    expect(standard.shadowRoot!.querySelector('ui-grid-header-cell')).not.toBeNull();
+    expect(standard.shadowRoot!.querySelector('ui-grid-body-cell')).not.toBeNull();
+    custom.options = { ...options, data: [{ id: '1', name: 'Beta' }, { id: '2', name: 'Gamma' }] };
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(root.querySelector('example-body')).toBe(body);
+    expect(body.textContent).toContain('Beta');
+    (header.querySelector('[data-action=sort]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(root.querySelectorAll('example-body')).toHaveLength(2);
+    expect(root.querySelector('example-header')?.getAttribute('data-sort-active')).toBe('true');
+    custom.options = { ...custom.options, components: undefined };
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(root.querySelector('example-header')).toBeNull();
+    expect(root.querySelector('example-body')).toBeNull();
+    expect(root.querySelector('ui-grid-header-cell')).not.toBeNull();
+    expect(root.querySelector('ui-grid-body-cell')?.textContent).toContain('Beta');
+  });
+
+  it('keeps keyboard navigation working with custom body cells', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const grid = await mountVanillaUiGrid(container, {
+      id: 'custom-keyboard', data: [{ id: '1', name: 'Alpha', status: 'Open' }],
+      rowIdentity: row => String(row.id), columnDefs: [{ name: 'name' }, { name: 'status' }],
+      components: { bodyCell: 'example-keyboard-cell' },
+    });
+    const first = grid.shadowRoot!.querySelector<HTMLElement>('example-keyboard-cell[data-column="name"]')!;
+    const second = grid.shadowRoot!.querySelector<HTMLElement>('example-keyboard-cell[data-column="status"]')!;
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true, composed: true }));
+    expect(grid.shadowRoot!.activeElement).toBe(second);
+  });
+
+  it('preserves framework slots inside custom cells when data changes', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const grid = await mountVanillaUiGrid(container, {
+      id: 'custom-slots', data: [{ id: '1', name: 'Alpha' }],
+      rowIdentity: row => String(row.id), columnDefs: [{ name: 'name' }],
+      components: { headerCell: 'example-slot-header', bodyCell: 'example-slot-body' },
+    });
+    grid.setFrameworkRenderedSlots({ headers: ['name'], cells: ['name'] });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    const root = grid.shadowRoot!;
+    expect(root.querySelector('example-slot-header slot')).not.toBeNull();
+    const cellSlot = root.querySelector('example-slot-body slot');
+    expect(cellSlot).not.toBeNull();
+    grid.options = { ...grid.options, data: [{ id: '1', name: 'Beta' }] };
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(root.querySelector('example-slot-body slot')).toBe(cellSlot);
   });
 
 });

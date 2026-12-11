@@ -1,4 +1,5 @@
 - [x] Select validated custom element tags per grid and support options updates.
 - [x] Preserve patching and component events for custom tags.
 - [x] Test independent grids, updates, group rows, filtering, and invalid tags.
+- [x] Support header and body cell tags, including patching, keyboard navigation, and framework slots.
 - [ ] Complete package and CI verification.

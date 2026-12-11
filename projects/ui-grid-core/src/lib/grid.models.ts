@@ -319,6 +319,8 @@ export interface GridLabels {
 export const DEFAULT_GRID_LABELS: Readonly<GridLabels> = defaultLabels;
 
 export interface GridComponentOverrides {
+  headerCell?: string;
+  bodyCell?: string;
   filterCell?: string;
   groupRow?: string;
   pagination?: string;
