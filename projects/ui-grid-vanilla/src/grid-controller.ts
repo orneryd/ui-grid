@@ -393,10 +393,7 @@ export class VanillaGridController {
       excelExport: (rowType, colType) => this.exportExcel(rowType, colType),
       buildExcelSheetData: (rowType, colType) => this.buildExcelSheetData(rowType, colType),
       getExporterMenuItems: () => this.buildExporterMenuItems(),
-      getExporterOptions: () => ({
-        ...this.exporterOverrides,
-        ...resolveGridExporterOptions(this.options),
-      }),
+      getExporterOptions: () => this.resolveExporterOptions(),
       setExporterOptions: (overrides) => {
         this.exporterOverrides = { ...this.exporterOverrides, ...overrides };
       },
