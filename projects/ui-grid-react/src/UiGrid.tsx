@@ -281,10 +281,10 @@ export function UiGrid({
     if (current.size === 0 || !options.data) return;
 
     const dataById = new Map<string, GridRecord>();
-    for (const row of options.data) {
-      const id = String(row['id'] ?? '');
-      if (id) dataById.set(id, row);
-    }
+    options.data.forEach((row, index) => {
+      const id = options.rowIdentity?.(row, index) ?? `${options.id}-${index}`;
+      dataById.set(id, row);
+    });
 
     let changed = false;
     const nextSlots = new Map(current);
@@ -308,7 +308,7 @@ export function UiGrid({
 
     if (changed) commitSlots(nextSlots);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options.data]);
+  }, [options.data, options.id, options.rowIdentity, options.columnDefs]);
 
   function markWrapperRenderScheduled() {
     scheduledWrapperRenderVersionRef.current = Math.max(
