@@ -656,17 +656,19 @@ export function useGridState(
         setHiddenRowReasons((current) => clearGridRowInvisibleReason(current, rowId, reason));
       },
       setFilter: (columnName, value) => {
-        setActiveFilters((current) => {
-          const next = { ...current, [columnName]: value };
-          activeFiltersRef.current = next;
-          queueMicrotask(() => gridApiRef.current!.core.raise.filterChanged(next));
-          return next;
-        });
+        const next = { ...activeFiltersRef.current, [columnName]: value };
+        activeFiltersRef.current = next;
+        setActiveFilters(next);
+        currentPageRef.current = 1;
+        setCurrentPage(1);
+        queueMicrotask(() => gridApiRef.current!.core.raise.filterChanged(next));
       },
       clearAllFilters: () => {
         const nextFilters: Record<string, string> = {};
         activeFiltersRef.current = nextFilters;
         setActiveFilters(nextFilters);
+        currentPageRef.current = 1;
+        setCurrentPage(1);
         queueMicrotask(() => gridApiRef.current!.core.raise.filterChanged(nextFilters));
       },
       sortColumn: (columnName, direction) => {
@@ -1440,15 +1442,26 @@ export function useGridState(
   const updateFilterFn = useCallback((columnName: string, value: string): void => {
     updateGridFilterCommand(
       gridApiRef.current!,
-      (updater) => setActiveFilters((current) => updater(current)),
+      (updater) => {
+        const next = updater(activeFiltersRef.current);
+        activeFiltersRef.current = next;
+        setActiveFilters(next);
+      },
       () => activeFiltersRef.current,
       columnName,
       value,
     );
+    currentPageRef.current = 1;
+    setCurrentPage(1);
   }, []);
 
   const clearAllFiltersFn = useCallback((): void => {
-    clearGridFiltersCommand(gridApiRef.current!, (filters) => setActiveFilters(filters));
+    clearGridFiltersCommand(gridApiRef.current!, (filters) => {
+      activeFiltersRef.current = filters;
+      setActiveFilters(filters);
+    });
+    currentPageRef.current = 1;
+    setCurrentPage(1);
   }, []);
 
   const toggleGroupingFn = useCallback((column: GridColumnDef, event?: React.MouseEvent): void => {
@@ -1562,7 +1575,9 @@ export function useGridState(
   const handleCellDoubleClickFn = useCallback(
     (row: GridRow, column: GridColumnDef, event: React.MouseEvent): void => {
       focusCellFn(row, column, event.nativeEvent);
-      if (isCellEditable(row, column, event.nativeEvent)) {
+      const editing = editingCellRef.current;
+      if ((editing?.rowId !== row.id || editing.columnName !== column.name) &&
+          isCellEditable(row, column, event.nativeEvent)) {
         startCellEditFn(row, column, event.nativeEvent);
       }
     },
