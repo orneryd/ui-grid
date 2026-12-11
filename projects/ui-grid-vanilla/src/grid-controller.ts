@@ -13,6 +13,7 @@ import {
   computePinnedOffset,
   createGridApi,
   createGridRestoreMutationPlan,
+  setGridTreeRowExpandedCommand,
   defaultGridEngine,
   expandAllGridRowsCommand,
   expandAllGridTreeRowsCommand,
@@ -935,16 +936,14 @@ export class VanillaGridController {
 
   setTreeRowExpanded(row: GridRow | GridRecord | string, expanded: boolean): void {
     const rowId = this.resolveRowId(row);
-    if (expanded) {
-      this.expandedTreeRows = {
-        ...this.expandedTreeRows,
-        [rowId]: true,
-      };
-    } else {
-      const nextState = { ...this.expandedTreeRows };
-      delete nextState[rowId];
-      this.expandedTreeRows = nextState;
-    }
+    setGridTreeRowExpandedCommand(
+      this.gridApi,
+      this.expandedTreeRows,
+      rowId,
+      expanded,
+      next => { this.expandedTreeRows = next; },
+      candidateRowId => this.findRowById(candidateRowId),
+    );
     this.refresh();
   }
 
