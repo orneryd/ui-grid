@@ -260,6 +260,7 @@ export function renderBodyCell(
           escapeHtml(controller.treeToggleLabel(row)),
           treeIcon.viewBox ?? '0 0 24 24',
           treeIcon.path,
+          controller.isTreeRowExpanded(row),
         );
       })()
     : '';
@@ -342,6 +343,7 @@ export function renderCellShellContents(
           escapeHtml(controller.treeToggleLabel(row)),
           treeIcon.viewBox ?? '0 0 24 24',
           treeIcon.path,
+          controller.isTreeRowExpanded(row),
         );
       })()
     : '';

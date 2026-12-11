@@ -6,6 +6,16 @@ function isFilteringEnabled(options: GridOptions): boolean {
   return options.enableFiltering !== false;
 }
 
+export function hasActiveGridColumnFilters(
+  options: GridOptions,
+  columns: readonly GridColumnDef[],
+  activeFilters: Readonly<Record<string, string>>,
+): boolean {
+  return isFilteringEnabled(options) && columns.some(column =>
+    column.filterable !== false && column.enableFiltering !== false && Boolean(activeFilters[column.name]?.trim()),
+  );
+}
+
 export function clearGridFilterReasons(row: GridRow): void {
   for (const reason of [...row.invisibleReasons]) {
     if (reason.startsWith('filter:')) {
