@@ -225,6 +225,17 @@ describe('GridSavedState contract', () => {
     expect(plan.focusedCell).toEqual({ rowId: '__proto__', columnName: 'name' });
   });
 
+  it('preserves special row IDs in runtime expansion maps without modifying object prototypes', () => {
+    const expanded = JSON.parse('{"__proto__":true,"constructor":true}');
+    const plan = createGridRestoreMutationPlan({ expandedRows: expanded, expandedTreeRows: expanded, collapsedGroups: expanded });
+    for (const map of [plan.expandable, plan.treeView, plan.collapsedGroups]) {
+      expect(Object.hasOwn(map!, '__proto__')).toBe(true);
+      expect(map!['__proto__']).toBe(true);
+      expect(map!['constructor']).toBe(true);
+      expect(Object.getPrototypeOf(map)).toBe(Object.prototype);
+    }
+  });
+
   it('survives a JSON round-trip unchanged', () => {
     const parsed = JSON.parse(JSON.stringify(RUNTIME_PAYLOAD)) as GridSavedState;
     expect(createGridRestoreMutationPlan(parsed)).toEqual(RUNTIME_PLAN);

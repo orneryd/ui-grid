@@ -1,5 +1,5 @@
 import { GridCellPosition, GridSavedState, SortState } from './grid.models';
-import { isSafeStateKey, normalizeBooleanMap, normalizeGridSavedState } from './grid.core.state';
+import { isSafeStateKey, normalizeGridSavedState } from './grid.core.state';
 
 function moveArrayItem(items: readonly string[], fromIndex: number, toIndex: number): string[] {
   const next = [...items];
@@ -120,11 +120,15 @@ export function createGridRestoreMutationPlan(state: GridSavedState): GridRestor
     plan.pagination = pagination;
   }
 
-  if (normalizedState.expandable) {
+  if (state.expandedRows) {
+    plan.expandable = normalizeRuntimeBooleanMap(state.expandedRows);
+  } else if (normalizedState.expandable) {
     plan.expandable = normalizedState.expandable;
   }
 
-  if (normalizedState.treeView) {
+  if (state.expandedTreeRows) {
+    plan.treeView = normalizeRuntimeBooleanMap(state.expandedTreeRows);
+  } else if (normalizedState.treeView) {
     plan.treeView = normalizedState.treeView;
   }
 
@@ -133,7 +137,7 @@ export function createGridRestoreMutationPlan(state: GridSavedState): GridRestor
   }
 
   if (state.collapsedGroups) {
-    plan.collapsedGroups = normalizeBooleanMap(state.collapsedGroups);
+    plan.collapsedGroups = normalizeRuntimeBooleanMap(state.collapsedGroups);
   }
 
   if (state.columnWidthOverrides) {
@@ -200,6 +204,10 @@ function normalizeCurrentPage(value: number | undefined): number | undefined {
 function normalizePageSize(value: number | undefined): number | undefined {
   const pageSize = Number(value);
   return Number.isFinite(pageSize) && pageSize >= 0 ? Math.floor(pageSize) : undefined;
+}
+
+function normalizeRuntimeBooleanMap(value: Record<string, boolean>): Record<string, boolean> {
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => typeof entry === 'boolean'));
 }
 
 function normalizeStringMap(value: Record<string, string>): Record<string, string> {
