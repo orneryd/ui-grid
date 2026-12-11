@@ -1,3 +1,5 @@
+import { escapeHtml } from '../../utils/dom';
+
 const thisRegex = /^(this|props)\./i;
 const nestedES6 = /\$\{.*(\$\{(.+?)\}).*\}/g;
 const es6Regex = /\$\{(.+?)\}/g;
@@ -29,6 +31,12 @@ function interpolate(expr: string, context: Record<string, unknown>): string {
   return result.replace(es6Regex, (_match, $1: string) =>
     String(getFromObj($1.replace(thisRegex, ''), context))
   );
+}
+
+// Escape interpolation for both text and quoted or unquoted HTML attributes.
+// Whitespace, equals and backticks must also be encoded in unquoted attributes.
+function escapeInterpolation(value: unknown): string {
+  return escapeHtml(value).replace(/[\s=`]/g, char => `&#${char.charCodeAt(0)};`);
 }
 
 function bindEvents(root: HTMLElement, context: Record<string, unknown>): HTMLElement {
@@ -109,10 +117,9 @@ export class UIGridTemplate extends HTMLTemplateElement {
     const defaultAttrs = this;
 
     const render = (props: Record<string, unknown> = {}) => {
-      const rendered = htmlTemplate.replace(/\$\{.+?}/gim, (s) => {
-        return interpolate(s, props) as string;
-      }).replace(/{{\s*([^}]+?)\s*}}/g, (_match, expression) => {
-        return interpolate('${' + String(expression).trim() + '}', props) as string;
+      const rendered = htmlTemplate.replace(/\$\{.+?}|{{\s*([^}]+?)\s*}}/gim, (match, expression) => {
+        const binding = expression === undefined ? match : '${' + String(expression).trim() + '}';
+        return escapeInterpolation(interpolate(binding, props));
       });
       const parsed = new DOMParser().parseFromString(rendered, 'text/html');
       const elements = [...parsed.head.children, ...bindEvents(parsed.body, props).childNodes];
