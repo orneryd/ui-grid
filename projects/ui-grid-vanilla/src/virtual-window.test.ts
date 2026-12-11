@@ -46,8 +46,14 @@ function layoutFor(
   expandedIds: readonly string[] = [],
   rowSize = 30,
   detailRowHeight = 120,
+  measuredDetailHeights?: ReadonlyMap<string, number>,
 ) {
-  return buildDisplayLayout(itemsFor(ids, expandedIds), rowSize, detailRowHeight);
+  return buildDisplayLayout(
+    itemsFor(ids, expandedIds),
+    rowSize,
+    detailRowHeight,
+    measuredDetailHeights,
+  );
 }
 
 const IDS = ['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'];
@@ -108,6 +114,78 @@ describe('getDisplayLayout', () => {
   it('rebuilds when the expansion set changes', () => {
     expect(getDisplayLayout(itemsFor(IDS, ['r3']), 30, 120).totalHeight).toBe(420);
     expect(getDisplayLayout(itemsFor(IDS), 30, 120).totalHeight).toBe(300);
+  });
+});
+
+describe('measured detail heights', () => {
+  it('uses a rendered height only when it exceeds the configured minimum', () => {
+    const measured = layoutFor(IDS, ['r1'], 30, 120, new Map([['r1', 240]]));
+    expect(measured.totalHeight).toBe(540);
+    expect(measured.expandedIndices).toEqual([2]);
+    expect(displayItemHeight(measured, 2)).toBe(240);
+    expect(displayItemTop(measured, 3)).toBe(300);
+
+    const belowMinimum = layoutFor(IDS, ['r1'], 30, 120, new Map([['r1', 80]]));
+    expect(belowMinimum.totalHeight).toBe(420);
+    expect(displayItemHeight(belowMinimum, 2)).toBe(120);
+  });
+
+  it('applies distinct measured heights to multiple expanded rows', () => {
+    const measured = layoutFor(
+      IDS,
+      ['r1', 'r4'],
+      30,
+      120,
+      new Map([
+        ['r1', 300],
+        ['r4', 180],
+      ]),
+    );
+    expect(measured.totalHeight).toBe(780);
+    expect(displayItemHeight(measured, 2)).toBe(300);
+    expect(displayItemHeight(measured, 6)).toBe(180);
+    expect(displayItemTop(measured, 7)).toBe(630);
+    expect(displayItemTop(measured, 12)).toBe(780);
+  });
+
+  it('ignores measurements for collapsed rows', () => {
+    const collapsed = layoutFor(IDS, [], 30, 120, new Map([['r1', 300]]));
+    expect(collapsed.totalHeight).toBe(300);
+    expect(collapsed.expandedIndices).toEqual([]);
+  });
+
+  it('recomputes the virtual window from measured rows', () => {
+    const layout = layoutFor(
+      ['r0', 'r1', 'r2', 'r3'],
+      ['r2'],
+      30,
+      120,
+      new Map([['r2', 400]]),
+    );
+    expect(displayItemTop(layout, 4)).toBe(490);
+    expect(
+      calculateDisplayWindow(layout, { scrollTop: 490, viewportHeight: 30, overscan: 0 }),
+    ).toEqual({
+      startIndex: 4,
+      endIndex: 5,
+      offsetY: 490,
+      totalHeight: 520,
+      visibleRange: { start: 4, end: 5 },
+    });
+  });
+
+  it('invalidates the layout cache when measured heights change', () => {
+    const items = itemsFor(IDS, ['r3']);
+    const firstMeasured = new Map([['r3', 240]]);
+    const secondMeasured = new Map([['r3', 300]]);
+
+    const first = getDisplayLayout(items, 30, 120, firstMeasured);
+    expect(first.totalHeight).toBe(540);
+    expect(getDisplayLayout(items, 30, 120, firstMeasured)).toBe(first);
+
+    const second = getDisplayLayout(items, 30, 120, secondMeasured);
+    expect(second.totalHeight).toBe(600);
+    expect(second).not.toBe(first);
   });
 });
 

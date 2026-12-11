@@ -90,6 +90,9 @@ import {
 import { addUserStyles } from './adopt-styles';
 import {
   calculateDisplayWindow,
+  displayItemRowId,
+  displayItemTop,
+  findDisplayItemIndexAt,
   getDisplayLayout,
   resolveDetailRowHeight,
   type DisplayLayout,
@@ -102,6 +105,7 @@ import {
   bodyVirtualMarkup,
   emptyDataMarkup,
   filterRowMarkup,
+  virtualSpacerStyle,
 } from './templates';
 import { UIGridFilterCell } from './components/grid-filter-cell';
 import { UIGridGroupRow } from './components/grid-group-row';
@@ -137,6 +141,13 @@ export type VanillaUiGridElement = HTMLElement & {
 type VanillaGridOptions = GridOptions & {
   iconOverrides?: UiGridIconOverrides;
 };
+
+function readRenderedDetailHeight(element: HTMLElement): number {
+  const rectHeight = element.getBoundingClientRect().height;
+  if (Number.isFinite(rectHeight) && rectHeight > 0) return rectHeight;
+  const offsetHeight = element.offsetHeight;
+  return Number.isFinite(offsetHeight) && offsetHeight > 0 ? offsetHeight : 0;
+}
 
 export class UiGridStandaloneElement extends HTMLElement {
   // Internal fields. Marked `public` (no access modifier) rather than
@@ -194,6 +205,11 @@ export class UiGridStandaloneElement extends HTMLElement {
   /** @internal */ lastItemsFingerprint: string | null = null;
   /** @internal */ lastVirtualOffset = 0;
   /** @internal */ lastTotalVirtualHeight = 0;
+  /** @internal Measured rendered heights of expanded detail rows, keyed by row id. */
+  measuredDetailHeights: ReadonlyMap<string, number> = new Map();
+  /** @internal */ detailResizeObserver: ResizeObserver | null = null;
+  /** @internal */ observedDetailRows = new Set<Element>();
+  /** @internal */ measuringDetailRows = false;
   /**
    * @internal Per-row visual-state fingerprint from the previous patch pass.
    * The patch path uses this to skip cells whose row state hasn't changed
@@ -725,6 +741,7 @@ export class UiGridStandaloneElement extends HTMLElement {
     } else {
       this.render();
     }
+    this.observeRenderedDetailRows();
   }
 
   disconnectedCallback(): void {
@@ -733,6 +750,8 @@ export class UiGridStandaloneElement extends HTMLElement {
     this.templateObserver?.disconnect();
     this.templateObserver = null;
     this.teardownAutoResize();
+    this.teardownDetailRowObserver();
+    this.measuredDetailHeights = new Map();
     this.scrollbarObserver?.disconnect();
     this.scrollbarObserver = null;
     this.observedBodyViewport = null;
@@ -945,14 +964,209 @@ export class UiGridStandaloneElement extends HTMLElement {
     return resolveDetailRowHeight(this.options.expandableRowHeight);
   }
 
-  /** @internal Cumulative display-item layout for `snapshot` (memoized). */
-  displayLayout(snapshot: GridControllerSnapshot | null = this.snapshot): DisplayLayout | null {
-    if (!snapshot) return null;
+  /**
+   * @internal Single layout source for the render plan, window math and focus
+   * scrolling, so measured detail heights cannot diverge between call sites.
+   */
+  private displayLayoutFor(snapshot: GridControllerSnapshot): DisplayLayout {
     return getDisplayLayout(
       snapshot.pipeline.displayItems,
       snapshot.rowSize,
       this.detailRowHeight(),
+      this.measuredDetailHeights,
     );
+  }
+
+  /** @internal Cumulative display-item layout for `snapshot` (memoized). */
+  displayLayout(snapshot: GridControllerSnapshot | null = this.snapshot): DisplayLayout | null {
+    if (!snapshot) return null;
+    return this.displayLayoutFor(snapshot);
+  }
+
+  /**
+   * @internal Keep the ResizeObserver and measurement map aligned with the
+   * expandable rows inside the current virtual window. Called after every body
+   * render: rows that scrolled in are observed, rows that scrolled out are
+   * released, and collapsed rows drop their stale measurement.
+   */
+  observeRenderedDetailRows(): void {
+    if (!this.isConnected) {
+      this.teardownDetailRowObserver();
+      return;
+    }
+
+    if (!this.snapshot?.pipeline.virtualizationEnabled) {
+      this.teardownDetailRowObserver();
+      if (this.measuredDetailHeights.size > 0) {
+        this.measuredDetailHeights = new Map();
+      }
+      return;
+    }
+
+    const root = this.shadowRoot;
+    if (!root) return;
+
+    const renderedRows = Array.from(
+      root.querySelectorAll<HTMLElement>('.grid-virtual-body > .expandable-row[data-row]'),
+    );
+    if (this.detailResizeObserver === null && typeof ResizeObserver !== 'undefined') {
+      this.detailResizeObserver = new ResizeObserver(() => {
+        this.measureRenderedDetailRows();
+      });
+    }
+
+    const observer = this.detailResizeObserver;
+    if (observer) {
+      const renderedSet = new Set<Element>(renderedRows);
+      for (const observed of this.observedDetailRows) {
+        if (!renderedSet.has(observed)) {
+          observer.unobserve(observed);
+          this.observedDetailRows.delete(observed);
+        }
+      }
+      for (const row of renderedRows) {
+        if (!this.observedDetailRows.has(row)) {
+          observer.observe(row);
+          this.observedDetailRows.add(row);
+        }
+      }
+    } else {
+      this.observedDetailRows.clear();
+    }
+
+    this.measureRenderedDetailRows();
+  }
+
+  /**
+   * @internal Read the rendered height of every visible expanded row and feed
+   * it back into the virtual layout when it exceeds the configured minimum.
+   * Returns true when the layout changed.
+   *
+   * The map is replaced rather than mutated because the layout cache keys on
+   * map identity.
+   */
+  measureRenderedDetailRows(): boolean {
+    if (this.measuringDetailRows || !this.isConnected) return false;
+    const snapshot = this.snapshot;
+    const root = this.shadowRoot;
+    if (!root || !snapshot?.pipeline.virtualizationEnabled) return false;
+
+    this.measuringDetailRows = true;
+    try {
+      const configured = this.detailRowHeight();
+      const expandedIds = new Set<string>();
+      for (const item of snapshot.pipeline.displayItems) {
+        const rowId = displayItemRowId(item);
+        if (rowId !== null) expandedIds.add(rowId);
+      }
+
+      const previous = this.measuredDetailHeights;
+      let next: Map<string, number> | null = null;
+      const nextMap = (): Map<string, number> => {
+        if (next === null) next = new Map(previous);
+        return next;
+      };
+
+      for (const rowId of previous.keys()) {
+        if (!expandedIds.has(rowId)) {
+          nextMap().delete(rowId);
+        }
+      }
+
+      for (const detailRow of root.querySelectorAll<HTMLElement>(
+        '.grid-virtual-body > .expandable-row[data-row]',
+      )) {
+        const rowId = detailRow.getAttribute('data-row');
+        if (!rowId || !expandedIds.has(rowId)) continue;
+
+        const measured = readRenderedDetailHeight(detailRow);
+        if (measured <= 0) continue;
+
+        if (measured > configured) {
+          if (previous.get(rowId) !== measured) {
+            nextMap().set(rowId, measured);
+          }
+        } else if (previous.has(rowId)) {
+          nextMap().delete(rowId);
+        }
+      }
+
+      if (next === null) return false;
+
+      this.measuredDetailHeights = next;
+      this.applyMeasuredDetailHeights(previous);
+      return true;
+    } finally {
+      this.measuringDetailRows = false;
+    }
+  }
+
+  private applyMeasuredDetailHeights(previous: ReadonlyMap<string, number>): void {
+    const snapshot = this.snapshot;
+    const root = this.shadowRoot;
+    if (!root || !snapshot?.pipeline.virtualizationEnabled) return;
+
+    const rowSize = snapshot.rowSize;
+    const configured = this.detailRowHeight();
+    const items = snapshot.pipeline.displayItems;
+    if (items.length === 0) return;
+    const previousLayout = getDisplayLayout(items, rowSize, configured, previous);
+    const nextLayout = getDisplayLayout(items, rowSize, configured, this.measuredDetailHeights);
+    if (previousLayout === nextLayout) return;
+
+    const viewportHeight = this.bodyWindowViewportHeight(snapshot);
+    const previousScrollTop = Number.isFinite(this.scrollPosition)
+      ? Math.max(0, this.scrollPosition)
+      : 0;
+    // Keep the item at the viewport top anchored when a measured row above it
+    // changes height: shift scrollTop by the same delta instead of letting the
+    // visible rows jump.
+    const anchorIndex = findDisplayItemIndexAt(previousLayout, previousScrollTop);
+    const anchorShift =
+      displayItemTop(nextLayout, anchorIndex) - displayItemTop(previousLayout, anchorIndex);
+    const maxScrollTop = Math.max(0, nextLayout.totalHeight - viewportHeight);
+    const nextScrollTop = Math.min(
+      Math.max(0, previousScrollTop + anchorShift),
+      maxScrollTop,
+    );
+
+    const bodyViewport = root.querySelector<HTMLElement>('.grid-body-viewport');
+    const spacer = root.querySelector<HTMLElement>('.grid-virtual-spacer');
+    if (spacer) {
+      spacer.setAttribute(
+        'style',
+        virtualSpacerStyle(nextLayout.totalHeight, rowSize, configured),
+      );
+    }
+    this.lastTotalVirtualHeight = nextLayout.totalHeight;
+    if (bodyViewport && bodyViewport.scrollTop !== nextScrollTop) {
+      bodyViewport.scrollTop = nextScrollTop;
+    }
+    this.scrollPosition = bodyViewport ? bodyViewport.scrollTop : nextScrollTop;
+
+    const nextWindow = calculateDisplayWindow(nextLayout, {
+      scrollTop: this.scrollPosition,
+      viewportHeight,
+    });
+    if (
+      nextWindow.startIndex !== this.lastVirtualStartIndex ||
+      nextWindow.endIndex !== this.lastVirtualEndIndex
+    ) {
+      this.renderVirtualBody();
+      return;
+    }
+
+    const virtualBody = root.querySelector<HTMLElement>('.grid-virtual-body');
+    if (virtualBody) {
+      virtualBody.style.top = `${nextWindow.offsetY}px`;
+    }
+    this.lastVirtualOffset = nextWindow.offsetY;
+  }
+
+  private teardownDetailRowObserver(): void {
+    this.detailResizeObserver?.disconnect();
+    this.detailResizeObserver = null;
+    this.observedDetailRows.clear();
   }
 
   /** @internal Body viewport height the virtual window slices against. */
@@ -965,17 +1179,10 @@ export class UiGridStandaloneElement extends HTMLElement {
 
   /** @internal Virtual window for the current scroll position. */
   calculateBodyWindow(snapshot: GridControllerSnapshot): DisplayWindow {
-    return calculateDisplayWindow(
-      getDisplayLayout(
-        snapshot.pipeline.displayItems,
-        snapshot.rowSize,
-        this.detailRowHeight(),
-      ),
-      {
-        scrollTop: this.scrollPosition,
-        viewportHeight: this.bodyWindowViewportHeight(snapshot),
-      },
-    );
+    return calculateDisplayWindow(this.displayLayoutFor(snapshot), {
+      scrollTop: this.scrollPosition,
+      viewportHeight: this.bodyWindowViewportHeight(snapshot),
+    });
   }
 
   /**
@@ -1028,6 +1235,7 @@ export class UiGridStandaloneElement extends HTMLElement {
     this.lastVirtualOffset = virtualOffset;
 
     this.frameworkSlots.flush();
+    this.observeRenderedDetailRows();
   }
 
   /** @internal */
@@ -1121,6 +1329,7 @@ export class UiGridStandaloneElement extends HTMLElement {
 
     this.syncScrollbarCompensation(root);
     this.autoAdjustHeight(snapshot);
+    this.observeRenderedDetailRows();
   }
 
   private scrollbarObserver: ResizeObserver | null = null;
@@ -1245,11 +1454,7 @@ export class UiGridStandaloneElement extends HTMLElement {
     // Expanded detail rows are taller than rowSize, so the window start,
     // offset and spacer height all come from the cumulative display layout
     // rather than index * rowSize.
-    const layout = getDisplayLayout(
-      snapshot.pipeline.displayItems,
-      snapshot.rowSize,
-      this.detailRowHeight(),
-    );
+    const layout = this.displayLayoutFor(snapshot);
 
     let startIndex = 0;
     let itemsToRender: readonly DisplayItem[] = snapshot.pipeline.displayItems;
