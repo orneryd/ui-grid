@@ -2,7 +2,7 @@ import { FEATURE_FILTERING, FEATURE_GROUPING, FEATURE_PAGINATION, FEATURE_SORTIN
 import { BuildGridPipelineContext, PipelineResult } from './grid.core.types';
 import { GridRow } from './grid.models';
 import { isVirtualizationEnabled, paginateGridRows } from './grid.core.pagination';
-import { matchesGridRowPreparedFilters, prepareGridColumnFilters } from './grid.core.filtering';
+import { hasActiveGridColumnFilters, matchesGridRowPreparedFilters, prepareGridColumnFilters } from './grid.core.filtering';
 import { buildGridDisplayItems } from './grid.core.grouping';
 import { sortGridRows } from './grid.core.sorting';
 import { buildGridRows, filterAndFlattenGridTreeRows, isTreeEnabled } from './grid.core.tree';
@@ -75,15 +75,20 @@ export function buildGridPipeline(context: BuildGridPipelineContext): PipelineRe
   const rows = buildGridRowsCached(context);
 
   let visibleRows: GridRow[];
+  let filteredExpandedTreeRows: Set<string> | undefined;
 
   if (FEATURE_TREE_VIEW && isTreeEnabled(context.options)) {
+    const filtering = hasActiveGridColumnFilters(context.options, context.columns, context.activeFilters);
+    if (filtering) filteredExpandedTreeRows = new Set();
     visibleRows = filterAndFlattenGridTreeRows(
       rows,
       context.columns,
       context.options,
       context.activeFilters,
       context.expandedTreeRows,
-      context.sortState
+      context.sortState,
+      context.filterCollapsedTreeRows,
+      filteredExpandedTreeRows,
     );
   } else {
     let filtered: GridRow[];
@@ -134,6 +139,7 @@ export function buildGridPipeline(context: BuildGridPipelineContext): PipelineRe
     displayItems,
     virtualizationEnabled,
     pipelineMs: ((context.now ?? performance.now.bind(performance))() - startedAt),
-    totalItems
+    totalItems,
+    ...(filteredExpandedTreeRows ? { filteredExpandedTreeRows } : {}),
   };
 }

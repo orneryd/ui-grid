@@ -4,6 +4,6 @@
 - [x] Merge the additional icon markup fix.
 - [x] Reach 90% product line coverage with meaningful tests (90.04% on combined code head).
 - [ ] Verify CI on the final release head; packed artifacts passed on the preceding code head.
-- [ ] Resolve the behavior of filtered matches beneath collapsed tree ancestors.
+- [x] Reveal filtered matches beneath collapsed tree ancestors without changing saved expansion.
 - [x] Open the release PR to main.
 - [x] Count shared package execution from Vanilla, React, and Solid suites once in product coverage.

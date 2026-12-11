@@ -35,7 +35,7 @@ import {
   gridGroupDisclosureLabel,
   gridEditorInputType,
   gridCellIndent,
-  gridTreeToggleLabelForRow,
+  gridTreeToggleLabel,
   gridExpandToggleLabelForRow,
   isGridTreeRowExpanded,
   isGridColumnSortable,
@@ -440,6 +440,11 @@ export function useGridState(
   const visibleColumnsRef = useRef(visibleColumns);
   visibleColumnsRef.current = visibleColumns;
 
+  const filterCollapsedTreeRows = useMemo(() => new Set<string>(), [activeFilters]);
+  const filterCollapsedTreeRowsRef = useRef(filterCollapsedTreeRows);
+  filterCollapsedTreeRowsRef.current = filterCollapsedTreeRows;
+  const [filterCollapseVersion, setFilterCollapseVersion] = useState(0);
+
   const pipeline = useMemo<PipelineResult>(() => {
     return defaultGridEngine.buildPipeline({
       options,
@@ -451,6 +456,7 @@ export function useGridState(
       hiddenRowReasons,
       expandedRows,
       expandedTreeRows,
+      filterCollapsedTreeRows,
       currentPage,
       pageSize,
       rowSize,
@@ -465,6 +471,8 @@ export function useGridState(
     hiddenRowReasons,
     expandedRows,
     expandedTreeRows,
+    filterCollapsedTreeRows,
+    filterCollapseVersion,
     currentPage,
     pageSize,
     rowSize,
@@ -721,6 +729,8 @@ export function useGridState(
       },
       toggleAllRows: () => toggleAllRowsFn(),
       treeExpandAllRows: () => {
+        filterCollapsedTreeRowsRef.current.clear();
+        setFilterCollapseVersion(value => value + 1);
         expandAllGridTreeRowsCommand(
           (data) => buildRowsFromData(data),
           optionsRef.current.data,
@@ -728,6 +738,12 @@ export function useGridState(
         );
       },
       treeCollapseAllRows: () => {
+        if (pipelineRef.current.filteredExpandedTreeRows) {
+          for (const row of buildRowsFromData(optionsRef.current.data)) {
+            if (row.hasChildren) filterCollapsedTreeRowsRef.current.add(row.id);
+          }
+          setFilterCollapseVersion(value => value + 1);
+        }
         collapseAllGridTreeRowsCommand((e) => setExpandedTreeRows(e));
       },
       treeToggleRow: (row) => toggleTreeRowByRefFn(row),
@@ -738,7 +754,16 @@ export function useGridState(
         return buildRowsFromData(optionsRef.current.data).filter((r) => r.parentId === rowId);
       },
       treeGetState: () => expandedTreeRowsRef.current,
-      treeSetState: (state) => setExpandedTreeRows({ ...state }),
+      treeSetState: (state) => {
+        filterCollapsedTreeRowsRef.current.clear();
+        if (pipelineRef.current.filteredExpandedTreeRows) {
+          for (const [id, expanded] of Object.entries(state)) {
+            if (!expanded) filterCollapsedTreeRowsRef.current.add(id);
+          }
+        }
+        setFilterCollapseVersion(value => value + 1);
+        setExpandedTreeRows({ ...state });
+      },
       infiniteScrollDataLoaded: (scrollUp, scrollDown) => {
         return completeGridInfiniteScrollDataLoadCommand(
           infiniteScrollStateRef.current,
@@ -806,7 +831,11 @@ export function useGridState(
           setCurrentPage: (page) => setCurrentPage(page),
           setPageSize: (ps) => setPageSize(ps),
           setExpandedRows: (e) => setExpandedRows(e),
-          setExpandedTreeRows: (e) => setExpandedTreeRows(e),
+          setExpandedTreeRows: (e) => {
+            filterCollapsedTreeRowsRef.current.clear();
+            setFilterCollapseVersion(value => value + 1);
+            setExpandedTreeRows(e);
+          },
           setPinnedColumns: (p) => setPinnedColumns(p),
           getEffectivePageSize: () => effectivePageSizeFn(pipelineRef.current.totalItems),
         });
@@ -915,6 +944,21 @@ export function useGridState(
   const toggleTreeRowByRefFn = useCallback(
     (row: GridRow | GridRecord | string): void => {
       const rowId = coreResolveGridRowId(optionsRef.current, row);
+      if (pipelineRef.current.filteredExpandedTreeRows) {
+        const expanded = !pipelineRef.current.filteredExpandedTreeRows.has(rowId);
+        if (expanded) filterCollapsedTreeRowsRef.current.delete(rowId);
+        else filterCollapsedTreeRowsRef.current.add(rowId);
+        setFilterCollapseVersion(value => value + 1);
+        setGridTreeRowExpandedCommand(
+          gridApiRef.current!, expandedTreeRowsRef.current, rowId, expanded,
+          (next) => {
+            if (!expanded) delete next[rowId];
+            setExpandedTreeRows(next);
+          },
+          (id) => coreFindGridRowById(buildRowsFromData(optionsRef.current.data), id),
+        );
+        return;
+      }
       toggleGridTreeRowCommand(
         gridApiRef.current!,
         expandedTreeRowsRef.current,
@@ -930,6 +974,10 @@ export function useGridState(
   const expandTreeRowByRefFn = useCallback(
     (row: GridRow | GridRecord | string): void => {
       const rowId = coreResolveGridRowId(optionsRef.current, row);
+      if (pipelineRef.current.filteredExpandedTreeRows) {
+        filterCollapsedTreeRowsRef.current.delete(rowId);
+        setFilterCollapseVersion(value => value + 1);
+      }
       setGridTreeRowExpandedCommand(
         gridApiRef.current!,
         expandedTreeRowsRef.current,
@@ -946,12 +994,19 @@ export function useGridState(
   const collapseTreeRowByRefFn = useCallback(
     (row: GridRow | GridRecord | string): void => {
       const rowId = coreResolveGridRowId(optionsRef.current, row);
+      if (pipelineRef.current.filteredExpandedTreeRows) {
+        filterCollapsedTreeRowsRef.current.add(rowId);
+        setFilterCollapseVersion(value => value + 1);
+      }
       setGridTreeRowExpandedCommand(
         gridApiRef.current!,
         expandedTreeRowsRef.current,
         rowId,
         false,
-        (e) => setExpandedTreeRows(e),
+        (next) => {
+          if (pipelineRef.current.filteredExpandedTreeRows) delete next[rowId];
+          setExpandedTreeRows(next);
+        },
         (resolvedRowId) =>
           coreFindGridRowById(buildRowsFromData(optionsRef.current.data), resolvedRowId),
       );
@@ -1368,13 +1423,18 @@ export function useGridState(
 
   const treeToggleLabelFn = useCallback(
     (row: GridRow): string => {
-      return gridTreeToggleLabelForRow(expandedTreeRowsRef.current, row, labels);
+      const expanded = pipelineRef.current.filteredExpandedTreeRows
+        ? pipelineRef.current.filteredExpandedTreeRows.has(row.id)
+        : isGridTreeRowExpanded(expandedTreeRowsRef.current, row);
+      return gridTreeToggleLabel(expanded, labels);
     },
     [labels],
   );
 
   const isTreeRowExpandedFn = useCallback((row: GridRow): boolean => {
-    return isGridTreeRowExpanded(expandedTreeRowsRef.current, row);
+    return pipelineRef.current.filteredExpandedTreeRows
+      ? pipelineRef.current.filteredExpandedTreeRows.has(row.id)
+      : isGridTreeRowExpanded(expandedTreeRowsRef.current, row);
   }, []);
 
   const expandToggleLabelFn = useCallback(

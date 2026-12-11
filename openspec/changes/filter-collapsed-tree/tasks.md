@@ -1,0 +1,4 @@
+- [x] Reproduce hidden matching descendants beneath collapsed ancestors.
+- [x] Make matches reachable while preserving correct tree controls and state.
+- [x] Verify unit, browser, WASM-enabled and release coverage behavior.
+- [ ] Open a PR against release/v5.0.4 with exact verification status.
