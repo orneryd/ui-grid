@@ -12,7 +12,7 @@
 import { escapeHtml } from '../utils/dom';
 
 export function iconMarkup(svgClass: string, viewBox: string, path: string): string {
-  return `<svg class="${svgClass}" viewBox="${viewBox}" aria-hidden="true" focusable="false"><path d="${path}"></path></svg>`;
+  return `<svg class="${escapeHtml(svgClass)}" viewBox="${escapeHtml(viewBox)}" aria-hidden="true" focusable="false"><path d="${escapeHtml(path)}"></path></svg>`;
 }
 
 export function slotRegistryMarkup(cellSlots: string): string {
