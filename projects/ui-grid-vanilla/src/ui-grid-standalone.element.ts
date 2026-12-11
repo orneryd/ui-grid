@@ -1230,7 +1230,9 @@ export class UiGridStandaloneElement extends HTMLElement {
       .join('|');
     const structureKey = [
       columnFingerprint,
-      JSON.stringify(options.components ?? {}),
+      options.components?.filterCell ?? '',
+      options.components?.groupRow ?? '',
+      options.components?.pagination ?? '',
       filterEnabled ? '1' : '0',
       paginationEnabled ? '1' : '0',
     ].join('#');

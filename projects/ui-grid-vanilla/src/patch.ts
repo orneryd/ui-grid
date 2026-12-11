@@ -346,7 +346,7 @@ export function patchFilterCells(
   const controller = el.controller!;
   const existing = new Map<string, HTMLElement>();
   for (const e of filterGrid.querySelectorAll<HTMLElement>(
-    '[part="filter-cell"][data-column], .ui-grid-filter-container[data-column]',
+    '[part="filter-cell"][data-column]:not(.ui-grid-selection-row-header), .ui-grid-filter-container[data-column]',
   )) {
     const column = e.dataset['column'];
     if (column) existing.set(column, e);
