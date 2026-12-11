@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Per-grid component overrides** (#7416) — choose custom filter, group-row, and pagination elements per grid.
+- **Per-grid component overrides** (#7416) — choose custom header, body, filter, group-row, and pagination elements per grid (#7432).
 
 ### Fixed
 
@@ -13,6 +13,11 @@
 - **Saved-state contract** (#7417) — public types match saved payloads, and restore handles the prior declared aliases.
 - **Icon and pagination markup** (#7419) — configured values remain text and attribute data when rendered.
 - **Expanded virtual rows** (#7418) — configured and measured detail heights are included in scroll offsets and spacer height. Unmeasured off-screen detail rows use their configured height until rendered.
+- **React cell templates** (#7441) — refresh projected cells when rows use custom or default identities.
+- **WASM bridge** (#7433, #7442) — preserve live row objects and normalize saved pagination consistently; serialization auditing no longer mistakes shared values for cycles.
+- **Declarative templates** (#7436, #7437) — interpolate values without turning data into HTML structure, while preserving text in styles and attributes.
+- **Tree and export events** (#7426, #7427, #7429) — emit the correct tree transition events, preserve collapsed state, and honor effective exporter options.
+- **Benchmark events** (#7440) — emit one completion event for each mounted-grid benchmark.
 
 ### Changed
 
