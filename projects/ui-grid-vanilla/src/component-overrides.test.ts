@@ -32,6 +32,9 @@ describe('per-grid building components', () => {
     expect(filter.getAttribute('data-placeholder')).toBe('Find');
     expect(root.querySelector('example-pager')).toBe(pager);
     expect(pager.getAttribute('data-page-size')).toBe('2');
+    custom.options = { ...custom.options, components: { pagination: 'example-pager', filterCell: 'example-filter' } };
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(root.querySelector('example-filter')).toBe(filter);
     custom.options = { ...options, components: undefined };
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(root.querySelector('ui-grid-filter-cell')).not.toBeNull();
@@ -50,6 +53,7 @@ describe('per-grid building components', () => {
     });
     const group = grid.shadowRoot!.querySelector('example-group')!;
     expect(group.getAttribute('data-count')).toBe('2');
+    expect((group as HTMLElement).style.gridColumn).toBe('1 / -1');
     grid.options = { ...grid.options, columnDefs: [{ name: 'status', displayName: 'State' }] };
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(grid.shadowRoot!.querySelector('example-group')).toBe(group);
