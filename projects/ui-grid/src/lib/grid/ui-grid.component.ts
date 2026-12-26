@@ -17,11 +17,16 @@ import {
   untracked,
 } from '@angular/core';
 import { defineStandaloneUiGridElement, UiGridStandaloneElement } from '@ornery/ui-grid-vanilla';
-import type { FrameworkCellSlot, FrameworkSlotDelta } from '@ornery/ui-grid-vanilla';
+import type {
+  FrameworkCellSlot,
+  FrameworkExpandableRowSlot,
+  FrameworkSlotDelta,
+} from '@ornery/ui-grid-vanilla';
 import type {
   GridBenchmarkResult,
   GridCellTemplateContext,
   GridColumnDef,
+  GridExpandableTemplateContext,
   GridOptions,
   GridRecord,
   GridTemplateRefLike,
@@ -64,6 +69,11 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
   >();
   private templateColumns = new Map<string, GridTemplateRefLike<GridCellTemplateContext>>();
   private currentSlotColumnNames: string[] = [];
+  private expandableTemplate: GridTemplateRefLike<GridExpandableTemplateContext> | undefined;
+  private expandableViews = new Map<
+    string,
+    { view: EmbeddedViewRef<GridExpandableTemplateContext>; slot: FrameworkExpandableRowSlot }
+  >();
   private benchmarkSubscriptionUnsubscribe: (() => void) | null = null;
 
   constructor() {
@@ -93,6 +103,7 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyAllSlotViews();
+    this.destroyExpandableViews();
 
     if (this.benchmarkSubscriptionUnsubscribe) {
       this.benchmarkSubscriptionUnsubscribe();
@@ -101,6 +112,7 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
 
     if (this.gridElement) {
       this.gridElement.removeEventListener('cellSlotsChanged', this.onCellSlotsChanged);
+      this.gridElement.removeEventListener('expandableRowSlotsChanged', this.onExpandableRowSlotsChanged);
       this.gridElement.remove();
       this.gridElement = null;
     }
@@ -179,6 +191,7 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
       // Register the event listener once
       if (!this.listenerAttached) {
         el.addEventListener('cellSlotsChanged', this.onCellSlotsChanged);
+        el.addEventListener('expandableRowSlotsChanged', this.onExpandableRowSlotsChanged);
         this.listenerAttached = true;
       }
 
@@ -188,6 +201,15 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
         cellSlotColumns.some((name, i) => name !== this.currentSlotColumnNames[i]);
 
       this.templateColumns = newTemplateColumns;
+      const nextExpandableTemplate = opts.expandableRowTemplate?.createEmbeddedView
+        ? opts.expandableRowTemplate : undefined;
+      const previousExpandableTemplate = this.expandableTemplate;
+      this.expandableTemplate = nextExpandableTemplate;
+      if (previousExpandableTemplate !== nextExpandableTemplate && previousExpandableTemplate) {
+        const slots = [...this.expandableViews.values()].map((entry) => entry.slot);
+        this.destroyExpandableViews();
+        if (nextExpandableTemplate) slots.forEach((slot) => this.addExpandableView(slot));
+      }
 
       if (columnsChanged) {
         // Structural change — destroy all views and reconfigure slots
@@ -216,9 +238,9 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
 
       el.options = wrappedOptions;
 
-      if (columnsChanged) {
+      if (columnsChanged || !!previousExpandableTemplate !== !!nextExpandableTemplate) {
         // Triggers re-render → flush → cellSlotsChanged with all cells as added
-        el.setFrameworkRenderedSlots({ cells: cellSlotColumns });
+        el.setFrameworkRenderedSlots({ cells: cellSlotColumns, expandableRow: !!nextExpandableTemplate });
       } else if (this.slotViews.size > 0) {
         // Data-only update — refresh existing view contexts in place
         this.updateSlotViewContexts(opts);
@@ -279,10 +301,51 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
       entry.view.destroy();
     }
     this.slotViews.clear();
-    if (el) {
-      el.querySelectorAll(':scope > [slot]').forEach((node) => node.remove());
-    }
+    if (el) el.querySelectorAll(':scope > [slot^="cell-"]').forEach((node) => node.remove());
   }
+
+  private destroyExpandableViews(): void {
+    for (const [name, entry] of this.expandableViews) {
+      this.appRef.detachView(entry.view);
+      entry.view.destroy();
+      this.gridElement?.querySelector(`:scope > [slot="${name}"]`)?.remove();
+    }
+    this.expandableViews.clear();
+  }
+
+  private addExpandableView(slot: FrameworkExpandableRowSlot): void {
+    if (!this.expandableTemplate?.createEmbeddedView || !this.gridElement) return;
+    const view = this.expandableTemplate.createEmbeddedView(
+      slot.context,
+    ) as EmbeddedViewRef<GridExpandableTemplateContext>;
+    this.appRef.attachView(view);
+    this.zone.run(() => view.detectChanges());
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('slot', slot.slotName);
+    for (const node of view.rootNodes) wrapper.appendChild(node);
+    this.gridElement.appendChild(wrapper);
+    this.expandableViews.set(slot.slotName, { view, slot });
+  }
+
+  private readonly onExpandableRowSlotsChanged = (event: Event): void => {
+    const delta = (event as CustomEvent<FrameworkSlotDelta<FrameworkExpandableRowSlot>>).detail;
+    for (const slot of delta.removed) {
+      const entry = this.expandableViews.get(slot.slotName);
+      if (!entry) continue;
+      this.appRef.detachView(entry.view);
+      entry.view.destroy();
+      this.expandableViews.delete(slot.slotName);
+      this.gridElement?.querySelector(`:scope > [slot="${slot.slotName}"]`)?.remove();
+    }
+    for (const slot of delta.added) this.addExpandableView(slot);
+    for (const slot of delta.updated ?? []) {
+      const entry = this.expandableViews.get(slot.slotName);
+      if (!entry) continue;
+      Object.assign(entry.view.context, slot.context);
+      entry.slot = slot;
+      this.zone.run(() => entry.view.detectChanges());
+    }
+  };
 
   private readonly onCellSlotsChanged = (event: Event): void => {
     const detail = (event as CustomEvent<FrameworkSlotDelta<FrameworkCellSlot>>).detail;
