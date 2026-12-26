@@ -66,3 +66,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: coverage/product/lcov.info
+
+      - name: Enforce combined coverage threshold
+        env:
+          PRODUCT_COVERAGE_MIN: '90'
+        run: node scripts/merge-product-coverage.mjs

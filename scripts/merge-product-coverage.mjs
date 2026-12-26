@@ -34,6 +34,23 @@ export function mergeCoverage(reports) {
   return { lcov: records.join(''), totals, files: seen.size };
 }
 
+// Coveralls includes covered branches and lines in its headline percentage.
+export function combinedCoverage(totals) {
+  const total = totals.LF + totals.BRF;
+  if (!Number.isFinite(total) || total <= 0) throw new Error('No line or branch coverage');
+  return 100 * (totals.LH + totals.BRH) / total;
+}
+
+export function checkCombinedCoverage(totals, threshold) {
+  const minimum = Number(threshold);
+  if (!Number.isFinite(minimum) || minimum < 0 || minimum > 100) {
+    throw new Error(`Invalid combined coverage threshold: ${threshold}`);
+  }
+  const actual = combinedCoverage(totals);
+  if (actual < minimum) throw new Error(`Combined coverage ${actual.toFixed(3)}% is below ${minimum}%`);
+  return actual;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const packages = ['ui-grid-react', 'ui-grid-solid'];
   const reports = [
@@ -50,4 +67,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   writeFileSync('coverage/product/lcov.info', result.lcov);
   writeFileSync('coverage/product/summary.json', `${JSON.stringify(result, (key, value) => key === 'lcov' ? undefined : value, 2)}\n`);
   console.log(`Product coverage: ${result.totals.LH}/${result.totals.LF} lines (${(100 * result.totals.LH / result.totals.LF).toFixed(2)}%), ${result.files} files`);
+  console.log(`Coveralls combined coverage: ${combinedCoverage(result.totals).toFixed(3)}% (lines and branches)`);
+  if (process.env.PRODUCT_COVERAGE_MIN !== undefined) {
+    checkCombinedCoverage(result.totals, process.env.PRODUCT_COVERAGE_MIN);
+  }
 }
