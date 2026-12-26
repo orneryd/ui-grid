@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
     "jsx": "preserve", "jsxImportSource": "@solidjs/web",
-    "strict": true, "skipLibCheck": true, "noEmit": true,
+    "strict": true, "skipLibCheck": true, "noEmit": true, "resolveJsonModule": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "paths": {
       "@ornery/ui-grid-core": ["../ui-grid-core/src/index.ts"],
