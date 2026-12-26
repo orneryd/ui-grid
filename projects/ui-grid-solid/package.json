@@ -2,6 +2,12 @@
   "name": "@ornery/ui-grid-solid",
   "version": "5.0.4",
   "description": "SolidJS adapter for uiGrid's vanilla renderer",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orneryd/ui-grid.git",
+    "directory": "projects/ui-grid-solid"
+  },
   "type": "module",
   "files": [
     "dist",

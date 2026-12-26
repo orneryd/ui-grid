@@ -14,6 +14,7 @@ on:
       - 'scripts/angular-vitest.config.mts'
       - 'scripts/merge-product-coverage.mjs'
       - 'scripts/merge-core-coverage.mjs'
+      - 'scripts/check-package-metadata.mjs'
       - 'scripts/coverage-*-cross.config.*'
       - 'scripts/materialize-wasm.mjs'
       - 'src/main.element.ts'
@@ -25,6 +26,7 @@ on:
       - 'tsconfig.app.json'
       - 'tsconfig.spec.json'
       - 'CHANGELOG.md'
+      - 'LICENSE.md'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -52,6 +54,9 @@ jobs:
 
       - name: Build the Angular library package
         run: npm run build:library
+
+      - name: Verify package license and repository metadata
+        run: node scripts/check-package-metadata.mjs
 
       - name: Install Solid adapter dependencies
         run: npm ci --prefix projects/ui-grid-solid
