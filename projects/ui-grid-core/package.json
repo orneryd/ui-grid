@@ -25,15 +25,15 @@
     "access": "public"
   },
   "overrides": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.2"
   },
   "devDependencies": {
     "@ornery/ui-grid-wasm": "1.0.8",
     "esbuild-sass-plugin": "^3.7.0",
-    "sass": "^1.101.0",
-    "tsup": "^8.5.1",
+    "sass": "^1.109.0",
+    "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "generate-css": "node generate-core-css.mjs",

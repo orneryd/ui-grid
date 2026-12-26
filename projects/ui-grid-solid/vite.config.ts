@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 
 export const config = defineConfig(({ isSsrBuild }) => ({
   plugins: [solid({ ssr: true })],

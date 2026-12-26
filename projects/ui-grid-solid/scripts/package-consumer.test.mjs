@@ -52,7 +52,7 @@ try {
   }, null, 2));
   await writeFile(join(consumerRoot, 'vite.config.ts'), [
     "import { defineConfig } from 'vite';",
-    "import solid from 'vite-plugin-solid';",
+    "import solid from '@solidjs/vite-plugin';",
     'export default defineConfig({ plugins: [solid()] });',
   ].join('\n'));
   await writeFile(join(consumerRoot, 'src', 'main.tsx'), `
@@ -70,7 +70,7 @@ render(() => <UiGrid options={options} cellRenderers={renderers} />, document.ge
     ['solid-js', join(packageRoot, 'node_modules', 'solid-js')],
     ['@solidjs/web', join(packageRoot, 'node_modules', '@solidjs', 'web')],
     ['vite', join(packageRoot, 'node_modules', 'vite')],
-    ['vite-plugin-solid', join(packageRoot, 'node_modules', 'vite-plugin-solid')],
+    ['@solidjs/vite-plugin', join(packageRoot, 'node_modules', '@solidjs/vite-plugin')],
     ['typescript', join(packageRoot, 'node_modules', 'typescript')],
   ];
   for (const [name, source] of links) {
