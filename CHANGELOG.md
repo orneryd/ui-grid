@@ -13,6 +13,7 @@
 - **Saved-state contract** (#7417) — public types match saved payloads, and restore handles the prior declared aliases.
 - **Icon and pagination markup** (#7419) — configured values remain text and attribute data when rendered.
 - **Expanded virtual rows** (#7418) — configured and measured detail heights are included in scroll offsets and spacer height. Unmeasured off-screen detail rows use their configured height until rendered.
+- **Virtual data refresh** — keep the announced row count and scroll height current when the number of rows changes.
 - **React cell templates** (#7441) — refresh projected cells when rows use custom or default identities.
 - **Angular expanded-row templates** — render the configured detail template and refresh it when row data changes.
 - **WASM bridge** (#7433, #7442) — preserve live row objects and normalize saved pagination consistently; serialization auditing no longer mistakes shared values for cycles.
