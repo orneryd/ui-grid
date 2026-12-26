@@ -31,3 +31,35 @@ it('bounds detached cells, keeps recent state, and releases replaced templates',
     templates.disconnect();
   }
 });
+
+it('moves a template between columns and leaves direct slots untouched', async () => {
+  const host = document.createElement('div');
+  const root = host.attachShadow({ mode: 'open' });
+  const toggle = vi.fn();
+  const templates = new CellTemplates(host, toggle);
+  host.innerHTML =
+    '<template slot="cell-name"><b class="fixed">{{value}}</b></template><i slot="cell-other-r">direct</i>';
+  root.innerHTML =
+    '<div data-row="r"><div data-col="name"><slot data-cell name="cell-name-r">Ada</slot></div><div data-col="score"><slot data-cell name="cell-score-r">42</slot></div></div>';
+  const direct = host.querySelector('i');
+  templates.connect();
+  try {
+    templates.project(root);
+    expect(host.querySelector('b.fixed')?.textContent).toBe('Ada');
+    host.querySelector('template')!.slot = 'cell-score';
+    await vi.waitFor(() =>
+      expect(toggle.mock.calls).toEqual([
+        ['name', true],
+        ['score', true],
+        ['name', false],
+      ]),
+    );
+    templates.project(root);
+    expect(host.querySelector('[slot="cell-name-r"]')).toBeNull();
+    expect(host.querySelector('[slot="cell-score-r"] b')?.textContent).toBe('42');
+    expect(host.querySelector('i')).toBe(direct);
+  } finally {
+    templates.disconnect();
+    templates.clear();
+  }
+});

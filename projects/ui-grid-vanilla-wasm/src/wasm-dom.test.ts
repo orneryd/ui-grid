@@ -98,6 +98,7 @@ describe('WASM grid host', () => {
   it('forwards only live detail measurements and ignores callbacks after disconnect', () => {
     let resize!: (entries: { target: Element }[]) => void;
     const observe = vi.fn();
+    const unobserve = vi.fn();
     const disconnect = vi.fn();
     vi.stubGlobal(
       'ResizeObserver',
@@ -106,6 +107,7 @@ describe('WASM grid host', () => {
           resize = callback;
         }
         observe = observe;
+        unobserve = unobserve;
         disconnect = disconnect;
       },
     );
@@ -122,6 +124,10 @@ describe('WASM grid host', () => {
       { target: detail.cloneNode() as Element },
       { target: detail.parentElement! },
     ]);
+    render.mockReturnValueOnce('<div><div class="viewport"></div></div>');
+    grid.flush();
+    expect(unobserve).toHaveBeenCalledExactlyOnceWith(detail);
+    resize([{ target: detail }]);
     grid.remove();
     resize([{ target: detail }]);
     grid.dispose();
@@ -194,6 +200,59 @@ describe('WASM keyboard, resize and scroll bindings', () => {
       );
     return { grid, root, handle, pointer, key };
   }
+
+  it('ignores secondary buttons, unrelated controls and a second drag', () => {
+    const { grid, root, handle, pointer } = controls();
+    handle.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
+    root.querySelector('button')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(handle.setPointerCapture).not.toHaveBeenCalled();
+    pointer('pointerdown', 20);
+    pointer('pointerdown', 50, 9);
+    handle.hasPointerCapture = () => false;
+    pointer('lostpointercapture', 30);
+    expect(handle.setPointerCapture).toHaveBeenCalledExactlyOnceWith(3);
+    expect(handle.releasePointerCapture).not.toHaveBeenCalled();
+    expect(set.mock.calls).toEqual([
+      ['resizeStart', '', 'name', 20],
+      ['resizeCancel', '', 'name', null],
+    ]);
+    grid.dispose();
+  });
+
+  it('keeps editor input on Enter and lets Tab leave the final cell', () => {
+    const { grid, root, key } = controls();
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    const input = root.querySelector('input')!;
+    key(cell, 'Enter');
+    input.value = 'changed';
+    expect(key(input, 'Enter')).toBe(false);
+    expect(input.value).toBe('changed');
+    expect(root.activeElement).toBe(cell);
+    key(cell, 'F2');
+    expect(key(input, 'Tab')).toBe(true);
+    expect(key(cell, 'ArrowRight')).toBe(false);
+    expect(key(cell, 'a')).toBe(true);
+    expect(set.mock.calls).toEqual([
+      ['navigate', 'r1', 'name', 'Tab'],
+      ['navigate', 'r1', 'name', 'ArrowRight'],
+    ]);
+    grid.dispose();
+  });
+
+  it('keeps canceled clicks and key events from nested controls local', () => {
+    const { grid, root, key } = controls();
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    const button = document.createElement('button');
+    cell.append(button);
+    button.addEventListener('click', (e) => e.preventDefault());
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    button.dispatchEvent(new Event('change', { bubbles: true }));
+    key(button, 'ArrowLeft');
+    key(root.querySelector('button')!, 'ArrowRight');
+    expect(set).not.toHaveBeenCalled();
+    grid.dispose();
+  });
 
   it('passes pointer coordinates and keyboard actions without calculating widths', () => {
     const { grid, handle, pointer, key } = controls();
