@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid-core",
-  "version": "5.0.4",
+  "version": "5.0.5",
   "description": "Framework-neutral UI Grid core runtime, models, styling, and WASM bridge",
   "license": "MIT",
   "repository": {

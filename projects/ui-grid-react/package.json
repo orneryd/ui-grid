@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid-react",
-  "version": "5.0.4",
+  "version": "5.0.5",
   "description": "React wrapper for @ornery/ui-grid-core",
   "license": "MIT",
   "repository": {
@@ -27,8 +27,8 @@
     "./styles": "./dist/ui-grid.css"
   },
   "peerDependencies": {
-    "@ornery/ui-grid-core": "^5.0.4",
-    "@ornery/ui-grid-vanilla": "^5.0.4",
+    "@ornery/ui-grid-core": "^5.0.5",
+    "@ornery/ui-grid-vanilla": "^5.0.5",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },
