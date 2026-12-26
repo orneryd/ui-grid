@@ -23,7 +23,7 @@
 ### Changed
 
 - **Product coverage reporting** — report scoped source coverage across Angular, Core, React, Solid and Vanilla instead of mixing generated bundles and demo code into the published report.
-- **Dependencies** — refresh affected transitive development dependencies.
+- **Dependencies** — update framework, build and test dependencies, including stable Solid 2 and its maintained Vite plugin; refresh package lockfiles.
 
 ## v5.0.3
 

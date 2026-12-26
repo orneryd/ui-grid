@@ -6,10 +6,10 @@ rendering and event subscriptions stay in the vanilla renderer and core.
 ## Install
 
 ```sh
-npm install @ornery/ui-grid-solid @ornery/ui-grid-core @ornery/ui-grid-vanilla solid-js@2.0.0-rc.4 @solidjs/web@2.0.0-rc.4
+npm install @ornery/ui-grid-solid @ornery/ui-grid-core @ornery/ui-grid-vanilla solid-js@2 @solidjs/web@2
 ```
 
-This package is developed against `solid-js@2.0.0-rc.4`. SolidJS 1 is not supported.
+This package is developed against `solid-js@2.0.6`. SolidJS 1 is not supported.
 Use a SolidJS JSX compiler/plugin with `jsxImportSource: "@solidjs/web"`.
 
 ```tsx
@@ -51,7 +51,7 @@ imported inside a client effect. Disposing the component cancels pending mount
 work and removes the element, invoking vanilla's `disconnectedCallback` cleanup.
 Initialization failures call `onError` when supplied, otherwise surface globally.
 
-**Correction to the contribution plan:** the published `solid-js@2.0.0-rc.4`
+The `solid-js@2.0.6`
 package does not export `onMount`. This adapter uses SolidJS's two-argument
 `createEffect` with a constant client guard for mounting, and a separate tracked
 effect for options. It does not use `onSettled` as a mount hook.
