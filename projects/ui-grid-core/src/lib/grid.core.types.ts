@@ -31,6 +31,7 @@ export interface PipelineResult {
   virtualizationEnabled: boolean;
   pipelineMs: number;
   totalItems: number;
+  filteredExpandedTreeRows?: ReadonlySet<string>;
 }
 
 export interface BuildGridPipelineContext {
@@ -43,6 +44,7 @@ export interface BuildGridPipelineContext {
   hiddenRowReasons: Readonly<Record<string, readonly string[]>>;
   expandedRows: Readonly<Record<string, boolean>>;
   expandedTreeRows: Readonly<Record<string, boolean>>;
+  filterCollapsedTreeRows?: ReadonlySet<string>;
   currentPage: number;
   pageSize: number;
   rowSize: number;

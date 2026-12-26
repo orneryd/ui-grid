@@ -1,0 +1,9 @@
+- [x] Integrate the five issue PRs into the release branch.
+- [x] Synchronize package and lock metadata and publish defaults to 5.0.4.
+- [x] Scope coverage reporting to product sources across five packages.
+- [x] Merge the additional icon markup fix.
+- [x] Reach 90% product line coverage with meaningful tests (90.04% on combined code head).
+- [ ] Verify CI on the final release head; packed artifacts passed on the preceding code head.
+- [x] Reveal filtered matches beneath collapsed tree ancestors without changing saved expansion.
+- [x] Open the release PR to main.
+- [x] Count shared package execution from Vanilla, React, and Solid suites once in product coverage.

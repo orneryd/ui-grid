@@ -21,7 +21,7 @@ export default defineConfig({
         'src/lib/i18n/**',
         'src/lib/grid-core-styles.ts',
       ],
-      reporter: ['text', 'lcov', 'html'],
+      reporter: ['text', 'lcov', 'json', 'html'],
       reportsDirectory: './coverage',
     },
   },

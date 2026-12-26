@@ -81,6 +81,15 @@ describe('vanilla grid exporter', () => {
     document.body.innerHTML = '';
   });
 
+  it('reports the effective exporter options used by CSV exports', async () => {
+    const options = baseOptions();
+    await mountGrid(options);
+    const api = getApi(options);
+    api.exporter.setOptions({ csvColumnSeparator: ';' });
+    expect(api.exporter.getOptions().csvColumnSeparator).toBe(';');
+    expect(api.exporter.buildCsv().split('\n')[0]).toBe('Name;Revenue;Status');
+  });
+
   it('exposes exporter.buildCsv on the public api', async () => {
     const options = baseOptions();
     await mountGrid(options);

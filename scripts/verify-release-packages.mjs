@@ -18,6 +18,7 @@ for (const dir of dirs) {
   }
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: resolve(dir), encoding: 'utf8' }));
   const files = new Set(pack.files.map(file => file.path));
+  assert.ok(![...files].some(file => file.startsWith('coverage/')), `${dir}: coverage artifacts must not be published`);
   function checkTarget(value) {
     if (typeof value === 'string') {
       assert.ok(value.startsWith('./'), `${dir}: export must start with ./ (${value})`);

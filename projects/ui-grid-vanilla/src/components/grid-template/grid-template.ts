@@ -31,6 +31,23 @@ function interpolate(expr: string, context: Record<string, unknown>): string {
   );
 }
 
+// Substitute values only after the template has been parsed. This keeps values
+// out of HTML syntax while retaining their exact text in attributes and styles.
+function applyBindings(node: Node, pattern: RegExp, values: string[]): void {
+  const replace = (text: string) => text.replace(pattern, (_match, index: string) => values[Number(index)]);
+  if (node.nodeType === Node.TEXT_NODE && node.nodeValue !== null) {
+    node.nodeValue = replace(node.nodeValue);
+  }
+  if (node instanceof Element) {
+    for (const attribute of Array.from(node.attributes)) {
+      const updated = replace(attribute.value);
+      if (updated !== attribute.value) node.setAttribute(attribute.name, updated);
+    }
+  }
+  const children = node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
+  for (const child of Array.from(children)) applyBindings(child, pattern, values);
+}
+
 function bindEvents(root: HTMLElement, context: Record<string, unknown>): HTMLElement {
   const domElements = Array.from(root.querySelectorAll('*'));
   domElements.forEach((el) => {
@@ -109,12 +126,17 @@ export class UIGridTemplate extends HTMLTemplateElement {
     const defaultAttrs = this;
 
     const render = (props: Record<string, unknown> = {}) => {
-      const rendered = htmlTemplate.replace(/\$\{.+?}/gim, (s) => {
-        return interpolate(s, props) as string;
-      }).replace(/{{\s*([^}]+?)\s*}}/g, (_match, expression) => {
-        return interpolate('${' + String(expression).trim() + '}', props) as string;
+      let prefix = '__UI_GRID_BINDING_';
+      while (htmlTemplate.includes(prefix)) prefix += '_';
+      const values: string[] = [];
+      const rendered = htmlTemplate.replace(/\$\{.+?}|{{\s*([^}]+?)\s*}}/gim, (match, expression) => {
+        const binding = expression === undefined ? match : '${' + String(expression).trim() + '}';
+        const index = values.push(interpolate(binding, props)) - 1;
+        return `${prefix}${index}__`;
       });
       const parsed = new DOMParser().parseFromString(rendered, 'text/html');
+      const pattern = new RegExp(`${prefix}(\\d+)__`, 'g');
+      applyBindings(parsed.documentElement, pattern, values);
       const elements = [...parsed.head.children, ...bindEvents(parsed.body, props).childNodes];
       return setupConnect(elements, props);
     };

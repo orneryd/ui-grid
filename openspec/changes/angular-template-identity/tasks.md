@@ -1,0 +1,4 @@
+- [x] Reproduce stale template data with a custom row identity.
+- [x] Use the grid identity contract for template updates.
+- [x] Run Angular tests and library build.
+- [ ] Verify PR CI and combined release coverage.

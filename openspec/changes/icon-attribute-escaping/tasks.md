@@ -1,0 +1,4 @@
+- [x] Escape dynamic SVG attributes and pagination template content.
+- [x] Verify icon overrides cannot create extra attributes.
+- [x] Run vanilla suite and package builds.
+- [ ] Verify PR CI.

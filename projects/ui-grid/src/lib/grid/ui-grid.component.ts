@@ -221,17 +221,17 @@ export class UiGridComponent implements AfterViewInit, OnDestroy {
         el.setFrameworkRenderedSlots({ cells: cellSlotColumns });
       } else if (this.slotViews.size > 0) {
         // Data-only update — refresh existing view contexts in place
-        this.updateSlotViewContexts(opts.data ?? []);
+        this.updateSlotViewContexts(opts);
       }
     });
   }
 
-  private updateSlotViewContexts(data: readonly GridRecord[]): void {
+  private updateSlotViewContexts(options: GridOptions): void {
     const dataById = new Map<string, GridRecord>();
-    for (const row of data) {
-      const id = String(row['id'] ?? '');
-      if (id) dataById.set(id, row);
-    }
+    (options.data ?? []).forEach((row, index) => {
+      const id = options.rowIdentity?.(row, index) ?? `${options.id}-${index}`;
+      dataById.set(id, row);
+    });
 
     // Batch change detection for all slot views to avoid excessive sync cycles during scroll
     const viewsNeedingCheck: EmbeddedViewRef<GridCellTemplateContext>[] = [];

@@ -10,6 +10,11 @@ on:
       - 'projects/ui-grid-core/**'
       - 'projects/ui-grid-react/**'
       - 'projects/ui-grid-vanilla/**'
+      - 'projects/ui-grid-solid/**'
+      - 'scripts/angular-vitest.config.mts'
+      - 'scripts/merge-product-coverage.mjs'
+      - 'scripts/merge-core-coverage.mjs'
+      - 'scripts/coverage-*-cross.config.*'
       - 'scripts/materialize-wasm.mjs'
       - 'src/main.element.ts'
       - 'src/app/grid-library-coverage.spec.ts'
@@ -20,10 +25,13 @@ on:
       - 'tsconfig.app.json'
       - 'tsconfig.spec.json'
       - 'CHANGELOG.md'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build-and-test:
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
 
     steps:
@@ -45,14 +53,16 @@ jobs:
       - name: Build the Angular library package
         run: npm run build:library
 
-      - name: Run the Angular test suite
-        run: npm run test:angular -- --watch=false --coverage --coverage-reporters lcovonly
+      - name: Install Solid adapter dependencies
+        run: npm ci --prefix projects/ui-grid-solid
 
-      - name: Run the React test suite
-        run: npm run test:react
+      - name: Measure product coverage
+        run: |
+          node --test scripts/merge-product-coverage.test.mjs scripts/merge-core-coverage.test.mjs
+          npm run test:coverage
 
       - name: Publish coverage to Coveralls
         uses: coverallsapp/github-action@v2.3.7
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          file: coverage/uiGrid/lcov.info
+          file: coverage/product/lcov.info
