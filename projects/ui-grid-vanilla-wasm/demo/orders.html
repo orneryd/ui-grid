@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders • UI Grid WASM</title>
+<style>
+  body { margin: 2rem auto; max-width: 42rem; padding: 0 1rem; font: 1rem/1.5 system-ui }
+  ui-grid-wasm { --ui-grid-viewport-height: 10rem; margin: 1rem 0 }
+  button { font: inherit; cursor: pointer }
+</style>
+<h1>Orders</h1>
+<ui-grid-wasm data-title="Orders">
+  <template slot="cell-status">
+    <order-status data-id="{{rowId}}" status="{{value}}"></order-status>
+  </template>
+</ui-grid-wasm>
+<button id="save">Save view</button>
+<button id="restore" disabled>Restore view</button>
+<button id="csv">Show CSV</button>
+<output aria-live="polite">Loading…</output>
+<pre></pre>
+<script type="module">
+  const grid = document.querySelector('ui-grid-wasm');
+  const log = document.querySelector('output');
+  class OrderStatus extends HTMLElement {
+    static observedAttributes = ['status'];
+    button = document.createElement('button');
+
+    connectedCallback() {
+      this.replaceChildren(this.button);
+      this.button.onclick = event => {
+        event.stopPropagation();
+        const next = this.getAttribute('status') === 'Open' ? 'Closed' : 'Open';
+        grid.cell('cell', this.dataset.id, 'status', next);
+        log.textContent = this.dataset.id + ' → ' + next;
+      };
+    }
+
+    attributeChangedCallback(name, previous, value) {
+      this.button.textContent = value;
+    }
+  }
+  customElements.define('order-status', OrderStatus);
+
+  try {
+    const { registerWasmGrid } = await import('./index.js');
+    await registerWasmGrid();
+    grid.header('column', '', 'order', 'Order');
+    grid.header('column', '', 'units', 'Units');
+    grid.header('type', '', 'units', 'number');
+    grid.header('column', '', 'status', 'Status');
+    grid.pager('pageSize', '', '', 2);
+
+    for (const [key, order, units, status] of [
+      ['a', 'A-101', 12, 'Open'],
+      ['b', 'B-102', 24, 'Closed'],
+      ['c', 'C-103', 6, 'Open'],
+    ]) {
+      grid.push(key);
+      grid.push(order);
+      grid.push(units);
+      grid.push(status);
+    }
+    grid.header('sort', '', 'units', 'desc');
+    grid.row('select', 'b', '', true);
+    grid.addEventListener('grid-action', ({ detail }) => {
+      log.textContent = [detail.action, detail.row, detail.column, detail.value].join(' ');
+    });
+    grid.addEventListener('grid-render', () => {
+      document.querySelector('pre').textContent = '';
+    });
+    grid.flush();
+    log.textContent = 'Ready';
+
+    const restore = document.querySelector('#restore');
+    document.querySelector('#save').onclick = () => {
+      grid.set('save', '', '', null);
+      restore.disabled = false;
+    };
+    restore.onclick = () => grid.set('restore', '', '', null);
+    document.querySelector('#csv').onclick = () => {
+      document.querySelector('pre').textContent = grid.exportCsv();
+    };
+    window.addEventListener('pagehide', event => {
+      if (!event.persisted) grid.dispose();
+    });
+  } catch (error) {
+    log.textContent = 'Could not start the grid. Check the WASM URL and reload.';
+    console.error(error);
+  }
+</script>
+</html>

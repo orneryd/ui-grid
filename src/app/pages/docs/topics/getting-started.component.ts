@@ -38,6 +38,10 @@ import { createSmallDemoData } from '../../shared/demo-data';
         <app-ui-grid [options]="demoOptions" />
       </div>
 
+      <h2>Standalone WASM</h2>
+      <p><a href="#/docs/wasm">Run the browser demo</a> and see how to stream up to a million
+        rows into <code>&lt;ui-grid-wasm&gt;</code> with one npm package.</p>
+
       <h2>Web Component (Vanilla)</h2>
       <p>
         The grid also ships as a framework-free custom element via

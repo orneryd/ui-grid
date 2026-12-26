@@ -4,6 +4,8 @@ Complete reference for `GridOptions`, `GridColumnDef`, and the `UiGridApi` runti
 
 All types are exported from `@ornery/ui-grid-core`. The Angular package (`@ornery/ui-grid`) re-exports them for convenience.
 
+For `<ui-grid-wasm>`, see the separate [standalone browser API](wasm.md#component-api) and [interactive example](https://orneryd.github.io/ui-grid/#/docs/wasm).
+
 ## Vanilla Custom Element Surface
 
 The vanilla web component (`@ornery/ui-grid-vanilla`) supports three equivalent configuration styles for the subset of `GridOptions` that can be expressed without functions:

@@ -14,3 +14,7 @@ Applications that only need the scalar web component should be able to install o
 ## Impact
 
 Only applications that install the new package load its code. Consumers must serve the binary with the host or provide a URL. There is no automatic conversion of GridOptions or framework templates.
+
+## Documentation
+
+Publish the real standalone build under the documentation site's base path. The WASM guide loads it only when opened and pairs a live grid with a runnable, framework-free example and component diagrams.

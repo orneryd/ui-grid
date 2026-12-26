@@ -2,6 +2,8 @@
 
 A framework-free custom element built on `@ornery/ui-grid-core` with pure DOM rendering and Shadow DOM encapsulation. The package entry points are designed for package-aware tools, and the browser bundle is designed for direct static HTML usage.
 
+Looking for `<ui-grid-wasm>`? [Try the live demo](https://orneryd.github.io/ui-grid/#/docs/wasm) or see its [scalar commands and rendering design](wasm.md). This page covers the standard `<ui-grid-element>` API.
+
 ### Install
 
 ```bash
@@ -147,7 +149,9 @@ const grid = await mountVanillaUiGrid(document.getElementById('app'), {
 });
 ```
 
-To use the optional WASM engine with the vanilla element, install and pass the compiled module published by the [Rust project](https://github.com/orneryd/ui-grid):
+### Optional engine for the standard grid
+
+To use the optional WASM computation engine with `<ui-grid-element>`, install the compiled module and pass it to the standard mount helper.
 
 ```bash
 npm install @ornery/ui-grid-wasm
@@ -166,7 +170,7 @@ const grid = await mountVanillaUiGrid(
 
 To load it through your bundler instead of passing a module, call `enableUiGridWasmEngine()` from `@ornery/ui-grid-core/wasm` once at startup.
 
-WASM is opt-in. Without a module, an `enableUiGridWasmEngine()` call or a configured WASM asset base, the grid never loads WASM and your bundle doesn't include it. If WASM initialization fails, the grid falls back to the JavaScript engine.
+The standard element loads WASM on request. Without a module, an `enableUiGridWasmEngine()` call or a configured WASM asset base, the grid never loads WASM and your bundle doesn't include it. If WASM initialization fails, the grid falls back to the JavaScript engine.
 
 ### Slot Templates
 

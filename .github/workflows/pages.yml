@@ -11,6 +11,7 @@ on:
       - 'projects/ui-grid-core/**'
       - 'projects/ui-grid-react/**'
       - 'projects/ui-grid-vanilla/**'
+      - 'projects/ui-grid-vanilla-wasm/**'
       - 'scripts/materialize-wasm.mjs'
       - 'public/**'
       - 'angular.json'

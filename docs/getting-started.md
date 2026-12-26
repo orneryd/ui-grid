@@ -70,6 +70,10 @@ function App() {
 
 ## Web Components
 
+### Standalone WASM
+
+[Open the live grid](https://orneryd.github.io/ui-grid/#/docs/wasm) to try sorting, custom status buttons and keyboard navigation through a million orders. For the standalone component, install only `@ornery/ui-grid-vanilla-wasm`. See the [architecture and API guide](wasm.md) for registration and the complete [orders example](../projects/ui-grid-vanilla-wasm/demo/orders.html).
+
 ### Vanilla (`@ornery/ui-grid-vanilla`)
 
 Framework-free, pure DOM with Shadow DOM. zero dependencies:
@@ -156,11 +160,11 @@ The original bulk `options` property remains available when you need callbacks o
 ```bash
 git clone https://github.com/orneryd/ui-grid.git
 cd ui-grid
-npm ci
+npm ci --legacy-peer-deps
 npm start
 ```
 
-Open `http://localhost:4200` to see the full demo with 100,000 rows, theming, and all features active. The live demo includes dedicated pages for Angular, React, and Web Components.
+Open `http://localhost:4200` to see the full demo with 100,000 rows, theming, and all features active. The live demo includes dedicated pages for Angular, React, Web Components and [standalone WASM](http://localhost:4200/#/docs/wasm).
 
 ## Next Steps
 

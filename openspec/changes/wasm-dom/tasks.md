@@ -16,3 +16,9 @@
 - [x] 3.2 Run unit coverage and browser scenarios in Chrome, Firefox and WebKit.
 - [x] 3.3 Verify simultaneous use of the existing and standalone grids in both load orders.
 - [x] 3.4 Document supported features, physical scroll limits and package size.
+
+## 4. Pages documentation
+
+- [x] 4.1 Load the packaged renderer on demand from the Pages base path.
+- [x] 4.2 Document the architecture, edit sequence and complete public API with a runnable example.
+- [x] 4.3 Verify the built site, retries, custom cells, navigation, mobile layout and teardown in browsers.

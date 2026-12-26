@@ -31,3 +31,26 @@ input {
 	font: inherit;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* The WASM guide projects these buttons into slots outside Angular's style scope. */
+app-docs-wasm ui-grid-wasm {
+  --ui-grid-viewport-height: 280px;
+  --ui-grid-bg: var(--grid-surface);
+  color: var(--grid-text);
+  font-variant-numeric: tabular-nums;
+
+  &::part(header) { background: var(--grid-header); }
+  &::part(cell) { padding: .45rem .75rem; }
+  .status {
+    border: 1px solid var(--card-border);
+    border-radius: var(--theme-switch-radius);
+    background: var(--grid-header);
+    color: var(--grid-text);
+    min-width: 5rem;
+    cursor: pointer;
+  }
+  .status[data-status=Open] {
+    background: color-mix(in srgb, var(--teal-strong) 12%, var(--grid-surface));
+    color: var(--teal-strong);
+  }
+}

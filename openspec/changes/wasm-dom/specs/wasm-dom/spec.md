@@ -53,3 +53,18 @@ The standalone npm package SHALL ship a complete host and one renderer with no r
 - **WHEN** the renderer cannot be loaded
 - **THEN** registration rejects without claiming the grid element
 - **AND** a later registration with a working URL succeeds
+
+### Requirement: Interactive Pages guide
+
+The documentation SHALL demonstrate the standalone renderer and explain the component boundary, available actions and lifecycle.
+
+#### Scenario: Visit the deployed example
+
+- **WHEN** a visitor opens the WASM guide under the project base path
+- **THEN** the guide loads the bundled module and binary on demand and shows an interactive grid
+- **AND** the visitor can change a custom cell, load a million rows, follow the architecture diagrams and run the complete example independently
+
+#### Scenario: Leave the demo during a load
+
+- **WHEN** the visitor navigates away before the last batch
+- **THEN** the demo stops ingesting rows and releases its grid

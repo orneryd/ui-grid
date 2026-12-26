@@ -27,6 +27,21 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "orders.html",
+                "input": "projects/ui-grid-vanilla-wasm/demo",
+                "output": "wasm/"
+              },
+              {
+                "glob": "*.{js,wasm}",
+                "input": "projects/ui-grid-vanilla-wasm/dist",
+                "output": "wasm/"
+              },
+              {
+                "glob": "{LICENSE,NOTICE}.md",
+                "input": "projects/ui-grid-vanilla-wasm",
+                "output": "wasm/"
               }
             ],
             "styles": ["src/styles.scss"]
