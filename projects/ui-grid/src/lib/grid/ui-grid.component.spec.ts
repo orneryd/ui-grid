@@ -54,19 +54,29 @@ class SimpleHostComponent {
     <ng-template #detail let-row>
       <div class="detail-row">{{ row.name }} detail</div>
     </ng-template>
+    <ng-template #alternate let-row>
+      <div class="alternate-detail">Alternate {{ row.name }}</div>
+    </ng-template>
     <app-ui-grid [options]="options()" />
   `,
 })
 class ExpandableHostComponent {
   private readonly registeredApi = signal<UiGridApi | null>(null);
+  readonly rows = signal<readonly Record<string, unknown>[]>(baseData);
+  readonly showTemplate = signal(true);
+  readonly useAlternate = signal(false);
   private readonly detailTemplate =
     viewChild.required<TemplateRef<GridExpandableTemplateContext>>('detail');
+  private readonly alternateTemplate =
+    viewChild.required<TemplateRef<GridExpandableTemplateContext>>('alternate');
 
   readonly options = computed<GridOptions>(() =>
     createOptions(
       {
         enableExpandable: true,
-        expandableRowTemplate: this.detailTemplate(),
+        data: this.rows(),
+        expandableRowTemplate: this.showTemplate()
+          ? (this.useAlternate() ? this.alternateTemplate() : this.detailTemplate()) : undefined,
       },
       (api) => this.registeredApi.set(api),
     ),
@@ -170,6 +180,47 @@ describe('UiGridComponent (vanilla wrapper)', () => {
     await fixture.whenStable();
     expect(grid.querySelector('[slot="cell-name-a"]')).toBe(slot);
     expect(slot?.textContent).toContain('After');
+  });
+
+  it('renders, refreshes, and disposes expandable Angular templates', async () => {
+    const fixture = TestBed.createComponent(ExpandableHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('ui-grid-element')!;
+    const expand = grid.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Expand details"]')!;
+    expect(expand).toBeTruthy();
+    expand.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const detail = grid.querySelector('.detail-row');
+    expect(detail?.textContent).toContain('Gamma detail');
+
+    fixture.componentInstance.rows.set(baseData.map(row => row.id === 'row-1' ? { ...row, name: 'Updated' } : row));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('.detail-row')?.textContent).toContain('Updated detail');
+
+    fixture.componentInstance.useAlternate.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('.detail-row')).toBeNull();
+    expect(grid.querySelector('.alternate-detail')?.textContent).toContain('Alternate Updated');
+
+    fixture.componentInstance.showTemplate.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('.alternate-detail')).toBeNull();
+    expect(grid.shadowRoot!.textContent).toContain('Updated');
+
+    fixture.componentInstance.showTemplate.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(grid.querySelector('.alternate-detail')?.textContent).toContain('Alternate Updated');
+
+    grid.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Collapse details"]')!.click();
+    await fixture.whenStable();
+    expect(grid.querySelector('.alternate-detail')).toBeNull();
+    fixture.destroy();
   });
 
   it('refreshes a cell template with the default index-based identity', async () => {
