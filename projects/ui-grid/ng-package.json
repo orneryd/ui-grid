@@ -4,5 +4,12 @@
   "lib": {
     "entryFile": "src/public-api.ts"
   },
-  "allowedNonPeerDependencies": ["@ornery/ui-grid-core", "@ornery/ui-grid-vanilla", "tslib"]
+  "allowedNonPeerDependencies": [
+    "@ornery/ui-grid-core",
+    "@ornery/ui-grid-vanilla",
+    "tslib"
+  ],
+  "assets": [
+    "LICENSE.md"
+  ]
 }

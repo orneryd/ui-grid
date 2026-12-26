@@ -2,6 +2,12 @@
   "name": "@ornery/ui-grid-vanilla",
   "version": "5.0.4",
   "description": "Vanilla DOM wrapper for the Rust/WASM-backed @ornery/ui-grid-core custom element",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orneryd/ui-grid.git",
+    "directory": "projects/ui-grid-vanilla"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
