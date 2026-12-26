@@ -719,7 +719,9 @@ export class UiGridStandaloneElement extends HTMLElement {
     }
 
     if (mode === 'virtual') {
-      this.renderVirtualBody();
+      // Data changes can alter the row count and spacer height as well as the
+      // visible slice. The normal patch path updates that metadata in place.
+      this.render();
       return;
     }
 
@@ -1848,6 +1850,13 @@ export class UiGridStandaloneElement extends HTMLElement {
     }
 
     if (!previousSnapshot) {
+      return {
+        mode: nextSnapshot.pipeline.virtualizationEnabled ? 'virtual' : 'full',
+        changedRowIds: null,
+      };
+    }
+
+    if (previousSnapshot.pipeline.displayItems.length !== nextSnapshot.pipeline.displayItems.length) {
       return {
         mode: nextSnapshot.pipeline.virtualizationEnabled ? 'virtual' : 'full',
         changedRowIds: null,
