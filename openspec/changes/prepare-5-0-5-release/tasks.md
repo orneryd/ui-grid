@@ -1,0 +1,5 @@
+- [x] Synchronize 5.0.5 versions, package ranges, and publishing defaults.
+- [x] Include the existing MIT notice and repository metadata in each package, with packed-artifact checks.
+- [ ] Integrate the experimental web-component feature from the other agent when it is ready.
+- [ ] Verify the combined release tree, package archives, CI, and at least 90% combined Coveralls coverage.
+- [ ] Update release notes for the final feature set, then merge and publish after verification.

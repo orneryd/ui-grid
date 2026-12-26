@@ -1,5 +1,11 @@
 # Changelog
 
+## v5.0.5
+
+### Fixed
+
+- **Package metadata** — include the MIT license notice and declare license and repository information in all five npm packages. CI now checks the packed artifacts.
+
 ## v5.0.4
 
 ### Added

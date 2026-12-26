@@ -10,7 +10,7 @@ on:
       version:
         description: Public version to publish
         required: true
-        default: 5.0.4
+        default: 5.0.5
 
 jobs:
   publish:
