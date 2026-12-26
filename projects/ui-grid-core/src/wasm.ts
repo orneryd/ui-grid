@@ -9,6 +9,13 @@ import {
  * until then, and if loading fails.
  */
 export async function enableUiGridWasmEngine(): Promise<void> {
-  setUiGridWasmPackageLoader(() => import('@ornery/ui-grid-wasm/bundler'));
+  setUiGridWasmPackageLoader(async () => {
+    if (typeof window === 'undefined') {
+      return import('@ornery/ui-grid-wasm/bundler');
+    }
+    const module = await import('@ornery/ui-grid-wasm/web');
+    await module.default();
+    return module;
+  });
   await enableConfiguredUiGridWasmEngine();
 }
