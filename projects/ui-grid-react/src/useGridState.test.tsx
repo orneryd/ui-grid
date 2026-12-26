@@ -1617,3 +1617,131 @@ describe('useGridState CSV export and infinite scrolling', () => {
     }
   });
 });
+
+describe('useGridState focus and editor DOM behavior', () => {
+  it('focuses the destination cell and selects an editor within the grid host', async () => {
+    const grid = renderGridState(createEditableOptions());
+    const host = document.createElement('div');
+    host.innerHTML = '<button class="body-cell" data-row-id="e2" data-col-name="name"></button><input class="cell-editor" data-row-id="e2" data-col-name="name" value="alpha">';
+    document.body.append(host);
+    grid.result.current.gridContainerRef.current = host;
+    const name = findColumn(grid.result.current.visibleColumns, 'name');
+    const first = rowAt(grid.result.current.pipeline.visibleRows, 'e1');
+    act(() => grid.result.current.handleCellKeyDown(first, name, createKeyEvent('ArrowDown').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e2', columnName: 'name' });
+    expect(document.activeElement).toBe(host.querySelector('button'));
+    const input = host.querySelector('input')!;
+    const select = vi.spyOn(input, 'select');
+    act(() => grid.getApi().edit.beginCellEdit('e2', 'name'));
+    await act(async () => { await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); });
+    expect(document.activeElement).toBe(input);
+    expect(select).toHaveBeenCalled();
+  });
+
+  it('commits editor values on tab and arrow keys and moves to the adjacent cell', () => {
+    const data = editableGridData();
+    const grid = renderGridState(createEditableOptions({ data }));
+    act(() => grid.getApi().edit.beginCellEdit('e1', 'name'));
+    act(() => grid.result.current.updateEditingValue('Changed'));
+    act(() => grid.result.current.handleEditorKeyDown(createEditorKeyEvent('Tab')));
+    expect(data[0].name).toBe('Changed');
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'status' });
+    act(() => grid.getApi().edit.beginCellEdit('e1', 'name'));
+    act(() => grid.result.current.updateEditingValue('Again'));
+    act(() => grid.result.current.handleEditorKeyDown(createEditorKeyEvent('ArrowDown')));
+    expect(data[0].name).toBe('Again');
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e2', columnName: 'name' });
+  });
+});
+
+describe('useGridState public operation coverage', () => {
+  it('reports benchmark results and raises the completion event', async () => {
+    const grid = renderGridState(createOptions());
+    const listener = vi.fn();
+    act(() => grid.getApi().core.on.benchmarkComplete(listener));
+    let result: Awaited<ReturnType<UiGridApi['core']['benchmark']>> | undefined;
+    await act(async () => { result = await grid.getApi().core.benchmark(3); });
+    expect(result).toMatchObject({ iterations: 3, visibleRows: 4, renderedItems: 4 });
+    expect(result!.totalMs).toBeGreaterThanOrEqual(0);
+    expect(grid.result.current.benchmarkResult).toEqual(result);
+    expect(listener).toHaveBeenCalledWith(result);
+  });
+
+  it('moves focus left, right and up and respects the grid edges', () => {
+    const grid = renderGridState(createEditableOptions({ enableCellEdit: false }));
+    const name = findColumn(grid.result.current.visibleColumns, 'name');
+    const status = findColumn(grid.result.current.visibleColumns, 'status');
+    const first = rowAt(grid.result.current.pipeline.visibleRows, 'e1');
+    const second = rowAt(grid.result.current.pipeline.visibleRows, 'e2');
+    act(() => grid.result.current.handleCellKeyDown(second, status, createKeyEvent('ArrowLeft').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e2', columnName: 'name' });
+    act(() => grid.result.current.handleCellKeyDown(second, name, createKeyEvent('ArrowUp').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'name' });
+    act(() => grid.result.current.handleCellKeyDown(first, name, createKeyEvent('ArrowRight').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'status' });
+    act(() => grid.result.current.handleCellKeyDown(first, name, createKeyEvent('ArrowUp').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'name' });
+  });
+
+  it('keeps infinite-scroll directions and row counts consistent across resets', () => {
+    const grid = renderGridState(createOptions({ virtualizationThreshold: 1, infiniteScrollDown: true }));
+    act(() => grid.getApi().infiniteScroll.saveScrollPercentage());
+    expect(grid.result.current.infiniteScrollState.previousVisibleRows).toBe(4);
+    act(() => grid.getApi().infiniteScroll.dataRemovedTop(true, false));
+    expect(grid.result.current.infiniteScrollState).toMatchObject({ scrollUp: true, scrollDown: false, dataLoading: false });
+    act(() => grid.getApi().infiniteScroll.dataRemovedBottom(false, true));
+    expect(grid.result.current.infiniteScrollState).toMatchObject({ scrollUp: false, scrollDown: true, dataLoading: false });
+    act(() => grid.getApi().infiniteScroll.resetScroll(false, false));
+    expect(grid.result.current.infiniteScrollState).toMatchObject({ scrollUp: false, scrollDown: false, dataLoading: false });
+  });
+
+  it('expands and collapses individual tree rows through the public API', () => {
+    const grid = renderGridState(createOptions({ data: treeGridData(), enableTreeView: true }));
+    act(() => grid.getApi().treeBase.expandRow('p1'));
+    expect(grid.rowIds()).toEqual(['p1', 'c1', 'c2', 'p2']);
+    act(() => grid.getApi().treeBase.expandRow('c1'));
+    expect(grid.rowIds()).toContain('g1');
+    act(() => grid.getApi().treeBase.collapseRow('p1'));
+    expect(grid.rowIds()).toEqual(['p1', 'p2']);
+  });
+});
+
+describe('useGridState reverse editor navigation', () => {
+  it('commits and moves to the previous row or column', () => {
+    const data = editableGridData();
+    const grid = renderGridState(createEditableOptions({ data }));
+    act(() => grid.getApi().edit.beginCellEdit('e2', 'revenue'));
+    act(() => grid.result.current.updateEditingValue('123'));
+    act(() => grid.result.current.handleEditorKeyDown(createKeyEvent('Enter', { shiftKey: true }).event as unknown as EditorKeyDownEvent));
+    expect(data[1].revenue).toBe(123);
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'revenue' });
+    act(() => grid.getApi().edit.beginCellEdit('e2', 'revenue'));
+    act(() => grid.result.current.updateEditingValue('456'));
+    act(() => grid.result.current.handleEditorKeyDown(createKeyEvent('Tab', { shiftKey: true }).event as unknown as EditorKeyDownEvent));
+    expect(data[1].revenue).toBe(456);
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e2', columnName: 'status' });
+    act(() => grid.getApi().edit.beginCellEdit('e2', 'name'));
+    act(() => grid.result.current.handleEditorKeyDown(createEditorKeyEvent('ArrowUp')));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: 'e1', columnName: 'name' });
+  });
+});
+
+describe('useGridState focus with unusual identities', () => {
+  it('finds a cell with a numeric row id when native CSS escaping is unavailable', () => {
+    vi.stubGlobal('CSS', {});
+    const grid = renderGridState(createEditableOptions({ data: [{ id: '1', name: 'One' }, { id: '2', name: 'Two' }] }));
+    const host = document.createElement('div');
+    const cell = document.createElement('button');
+    cell.className = 'body-cell';
+    cell.dataset['rowId'] = '2';
+    cell.dataset['colName'] = 'name';
+    host.append(cell);
+    document.body.append(host);
+    grid.result.current.gridContainerRef.current = host;
+    const first = rowAt(grid.result.current.pipeline.visibleRows, '1');
+    const column = findColumn(grid.result.current.visibleColumns, 'name');
+    act(() => grid.result.current.handleCellKeyDown(first, column, createKeyEvent('ArrowDown').event));
+    expect(grid.result.current.focusedCell).toEqual({ rowId: '2', columnName: 'name' });
+    expect(document.activeElement).toBe(cell);
+  });
+});

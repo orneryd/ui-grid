@@ -22,6 +22,21 @@ export function mergeCoverage(reports) {
       if (seen.has(canonical)) throw new Error(`Duplicate coverage source: ${canonical}`);
       seen.add(canonical);
       lines[lines.indexOf(sources[0])] = `SF:${canonical}`;
+      const lineHits = lines.filter(line => line.startsWith('DA:')).map(line => /^DA:(\d+),(\d+)(?:,.*)?$/.exec(line));
+      const branchHits = lines.filter(line => line.startsWith('BRDA:')).map(line => /^BRDA:(\d+),(\d+),(\d+),(\d+|-)$/.exec(line));
+      if (lineHits.some(hit => !hit) || branchHits.some(hit => !hit)) throw new Error(`Malformed coverage data: ${canonical}`);
+      const expected = {
+        LF: lineHits.length,
+        LH: lineHits.filter(hit => Number(hit[2]) > 0).length,
+        BRF: branchHits.length,
+        BRH: branchHits.filter(hit => hit[4] !== '-' && Number(hit[4]) > 0).length,
+      };
+      for (const [key, value] of Object.entries(expected)) {
+        const matches = lines.filter(line => line.startsWith(`${key}:`));
+        if (matches.length !== 1 || matches[0] !== `${key}:${value}`) {
+          throw new Error(`Incorrect ${key} coverage summary: ${canonical}`);
+        }
+      }
       for (const line of lines) {
         const match = /^(LF|LH|FNF|FNH|BRF|BRH):(\d+)$/.exec(line);
         if (match) totals[match[1]] += Number(match[2]);
@@ -36,6 +51,10 @@ export function mergeCoverage(reports) {
 
 // Coveralls includes covered branches and lines in its headline percentage.
 export function combinedCoverage(totals) {
+  for (const key of ['LF', 'LH', 'BRF', 'BRH']) {
+    if (!Number.isSafeInteger(totals[key]) || totals[key] < 0) throw new Error(`Invalid ${key} coverage total`);
+  }
+  if (totals.LH > totals.LF || totals.BRH > totals.BRF) throw new Error('Covered total exceeds coverage denominator');
   const total = totals.LF + totals.BRF;
   if (!Number.isFinite(total) || total <= 0) throw new Error('No line or branch coverage');
   return 100 * (totals.LH + totals.BRH) / total;
