@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@ornery/ui-grid-wasm/bundler', () => ({
   version: () => 'test',
 }));
+vi.mock('@ornery/ui-grid-wasm/web', () => ({
+  default: vi.fn(async () => ({})),
+  version: () => 'web-test',
+}));
 
 import {
   clearWasmCoreModule,
@@ -20,6 +24,7 @@ describe('WASM core initialization', () => {
     clearWasmCoreModule();
     setUiGridWasmPackageLoader(null);
     setUiGridWasmAssetBase(null);
+    vi.unstubAllGlobals();
   });
 
   it('does not load the package runtime without opting in', async () => {
@@ -46,6 +51,15 @@ describe('WASM core initialization', () => {
     await expect(enableUiGridWasmEngine()).resolves.toBeUndefined();
     await unconfigured;
     expect(getWasmCoreInitializationState()).toBe('ready');
+    expect(isWasmReady()).toBe(true);
+  });
+
+  it('initializes the web runtime before enabling WASM in a browser', async () => {
+    vi.stubGlobal('window', {});
+    const web = await import('@ornery/ui-grid-wasm/web');
+    vi.mocked(web.default).mockClear();
+    await expect(enableUiGridWasmEngine()).resolves.toBeUndefined();
+    expect(web.default).toHaveBeenCalledOnce();
     expect(isWasmReady()).toBe(true);
   });
 
