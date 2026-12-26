@@ -1,0 +1,34 @@
+name: Standalone WASM grid
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - 'projects/ui-grid-vanilla-wasm/**'
+      - 'scripts/sync-versions.mjs'
+      - 'scripts/check-package-metadata.mjs'
+      - '.github/workflows/ci-vanilla-wasm.yml'
+      - '.github/workflows/publish.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'projects/ui-grid-vanilla-wasm/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.4.0
+          cache: npm
+          cache-dependency-path: projects/ui-grid-vanilla-wasm/package-lock.json
+      - run: npm ci --prefix projects/ui-grid-vanilla-wasm
+      - run: projects/ui-grid-vanilla-wasm/node_modules/.bin/playwright-core install --with-deps firefox webkit
+      - run: npm run test:vanilla-wasm

@@ -17,6 +17,8 @@
     "build:library": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-vanilla && ng build uiGridPackage",
     "build:library:preset": "npm run build:vanilla && node scripts/build-library-preset.mjs",
     "build:package": "npm run build:library:preset -- --preset=full && node scripts/prepare-release-package.mjs --presets full",
+    "build:vanilla-wasm": "npm run build --prefix projects/ui-grid-vanilla-wasm",
+    "test:vanilla-wasm": "npm run verify --prefix projects/ui-grid-vanilla-wasm",
     "build:vanilla": "npm run prepare:wasm && npm run build:core && npm run build --prefix projects/ui-grid-vanilla",
     "publish:package": "npm publish ./dist/npm-package --access public",
     "watch": "ng build --watch --configuration development",

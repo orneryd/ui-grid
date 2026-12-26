@@ -1,0 +1,333 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineWasmGrid, type WasmGridElement } from './wasm-dom';
+
+const set = vi.fn();
+const render = vi.fn();
+const free = vi.fn();
+class Renderer {
+  push = vi.fn();
+  set = set;
+  header = set;
+  cell = set;
+  editor = set;
+  filter = set;
+  row = set;
+  group = set;
+  pager = set;
+  template = set;
+
+  render = render;
+  free = free;
+  exportCsv() {
+    return 'Name\\nAlice';
+  }
+}
+const tag = 'test-render-grid';
+defineWasmGrid({ DomGrid: Renderer }, tag);
+
+function mount() {
+  const grid = document.createElement(tag) as WasmGridElement;
+  document.body.append(grid);
+  return grid;
+}
+function markup(value: string) {
+  return `<div><div class="viewport" data-key="viewport"><div data-row="r1"><div role="gridcell" data-col="name" tabindex="0" class="cell-focused"><slot data-cell name="cell-name-r1">${value}</slot></div></div><input data-col="name" data-action="filter"></div></div>`;
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('WASM grid host', () => {
+  it('decodes declared scalar attributes and schedules one frame for synchronous writes', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+    const grid = mount();
+    grid.setAttribute('data-editable', 'false');
+    grid.setAttribute('data-pagesize', '0');
+    grid.setAttribute('data-title', '%22false%22');
+    grid.removeAttribute('data-title');
+    grid.set('cell', 'r1', 'name', null);
+    expect(set.mock.calls).toEqual([
+      ['editable', '', '', false],
+      ['pageSize', '', '', 0],
+      ['title', '', '', 'false'],
+      ['title', '', '', 'UI Grid'],
+      ['cell', 'r1', 'name', null],
+    ]);
+    expect(frames).toHaveLength(1);
+    render.mockReturnValueOnce(markup('Alice')).mockReturnValueOnce('');
+    frames[0](0);
+    const viewport = grid.shadowRoot!.querySelector('.viewport');
+    grid.flush();
+    expect(grid.shadowRoot!.querySelector('.viewport')).toBe(viewport);
+    expect(grid.exportCsv()).toContain('Alice');
+    grid.dispose();
+    grid.dispose();
+    expect(free).toHaveBeenCalledOnce();
+    expect(() => grid.exportCsv()).toThrow('disposed');
+    expect(() => grid.set('cell', 'r1', 'name', 'late')).toThrow('disposed');
+    expect(grid.shadowRoot!.childNodes).toHaveLength(0);
+  });
+
+  it('keeps invalid keys and non-primitives away from the engine', () => {
+    const grid = mount();
+    for (const invalid of [
+      undefined,
+      NaN,
+      Infinity,
+      {},
+      [],
+      document.createElement('span'),
+      () => 0,
+      1n,
+    ]) {
+      expect(() => grid.set('cell', 'a', 'name', invalid as never)).toThrow(TypeError);
+    }
+    expect(() => grid.set('cell', {} as never, 'name', false)).toThrow(TypeError);
+    expect(set).not.toHaveBeenCalled();
+    grid.push('row');
+    expect(() => grid.push({} as never)).toThrow(TypeError);
+    expect(set).toHaveBeenLastCalledWith('cancelRow', '', '', null);
+    grid.dispose();
+    expect(() => grid.push(1)).toThrow('disposed');
+  });
+
+  it('forwards only live detail measurements and ignores callbacks after disconnect', () => {
+    let resize!: (entries: { target: Element }[]) => void;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: typeof resize) {
+          resize = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      },
+    );
+    const grid = mount();
+    render.mockReturnValueOnce(
+      '<div><div class="viewport"><div data-detail="d"></div></div></div>',
+    );
+    grid.flush();
+    const detail = grid.shadowRoot!.querySelector('[data-detail]')!;
+    Object.defineProperty(detail, 'offsetHeight', { value: 262 });
+    expect(observe).toHaveBeenCalledWith(detail);
+    resize([
+      { target: detail },
+      { target: detail.cloneNode() as Element },
+      { target: detail.parentElement! },
+    ]);
+    grid.remove();
+    resize([{ target: detail }]);
+    grid.dispose();
+    resize([{ target: detail }]);
+    expect(disconnect).toHaveBeenCalled();
+    expect(set.mock.calls).toEqual([['measure', 'd', '', 262]]);
+  });
+
+  it('projects and updates the same element and forwards events once after reconnect', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    const grid = mount();
+    const template = document.createElement('template');
+    template.slot = 'cell-name';
+    template.innerHTML =
+      '<user-badge name="{{value}}" data-row-id="{{rowId}}">{{value}}</user-badge>';
+    grid.append(template);
+    await vi.waitFor(() => expect(set).toHaveBeenCalledWith('template', '', 'name', true));
+    render.mockReturnValueOnce(markup('Alice')).mockReturnValueOnce(markup('Bob'));
+    grid.flush();
+    const badge = grid.querySelector('user-badge')!;
+    expect(badge.getAttribute('name')).toBe('Alice');
+    grid.remove();
+    document.body.append(grid);
+    grid.flush();
+    expect(grid.querySelector('user-badge')).toBe(badge);
+    expect(badge.textContent).toBe('Bob');
+    expect(badge.getAttribute('data-row-id')).toBe('r1');
+    const root = grid.shadowRoot!;
+    const input = root.querySelector('input')!;
+    input.value = 'Bo';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(set).toHaveBeenLastCalledWith('filter', '', 'name', 'Bo');
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    cell.click();
+    expect(set.mock.calls.filter(([op]) => op === 'select')).toEqual([
+      ['select', 'r1', 'name', null],
+    ]);
+    render.mockReturnValueOnce('');
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(set).toHaveBeenLastCalledWith('navigate', 'r1', 'name', 'ArrowRight');
+    grid.set('clear', '', '', null);
+    expect(badge.isConnected).toBe(false);
+    grid.dispose();
+  });
+});
+
+describe('WASM keyboard, resize and scroll bindings', () => {
+  function controls() {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    const grid = mount();
+    render
+      .mockReturnValueOnce(
+        `<div data-scroll-target="120">
+      <div class="headings"><div data-col="name"><button data-action="sort">Name</button><span class="resizer" tabindex="0" aria-valuenow="184"></span></div></div>
+      <div class="viewport"><div data-row="r1"><ui-grid-wasm-cell role="gridcell" tabindex="0" data-col="name"><input data-action="edit" value="original"></ui-grid-wasm-cell></div></div>
+    </div>`,
+      )
+      .mockReturnValue('');
+    grid.flush();
+    const root = grid.shadowRoot!;
+    const handle = root.querySelector<HTMLElement>('.resizer')!;
+    handle.setPointerCapture = vi.fn();
+    handle.hasPointerCapture = () => true;
+    handle.releasePointerCapture = vi.fn();
+    const pointer = (type: string, clientX: number, pointerId = 3) =>
+      handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX }));
+    const key = (el: Element, key: string, init: KeyboardEventInit = {}) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, ...init }),
+      );
+    return { grid, root, handle, pointer, key };
+  }
+
+  it('passes pointer coordinates and keyboard actions without calculating widths', () => {
+    const { grid, handle, pointer, key } = controls();
+    const commits: unknown[] = [];
+    grid.addEventListener('grid-action', (e) => commits.push((e as CustomEvent).detail));
+    pointer('pointerdown', 65);
+    pointer('pointermove', 900, 4);
+    pointer('pointermove', 70);
+    pointer('pointerup', 73);
+    key(handle, 'ArrowRight');
+    expect(set.mock.calls).toEqual([
+      ['resizeStart', '', 'name', 65],
+      ['resizeTo', '', 'name', 70],
+      ['resizeStop', '', 'name', 73],
+      ['resizeKey', '', 'name', 'ArrowRight'],
+    ]);
+    expect(commits).toEqual(
+      Array(2).fill({ action: 'width', row: '', column: 'name', value: 184 }),
+    );
+    grid.dispose();
+  });
+
+  it('cancels capture once on Escape, pointer loss or detach', () => {
+    const { grid, handle, pointer, key } = controls();
+    pointer('pointerdown', 10);
+    key(handle, 'Escape');
+    pointer('lostpointercapture', 10);
+    pointer('pointerdown', 22);
+    pointer('pointercancel', 22);
+    pointer('pointerdown', 31);
+    pointer('pointerup', 31);
+    pointer('pointerdown', 40);
+    grid.remove();
+    expect(set.mock.calls.map((call) => call[0])).toEqual([
+      'resizeStart',
+      'resizeCancel',
+      'resizeStart',
+      'resizeCancel',
+      'resizeStart',
+      'resizeCancel',
+      'resizeStart',
+      'resizeCancel',
+    ]);
+    expect(handle.releasePointerCapture).toHaveBeenCalledTimes(4);
+    grid.dispose();
+  });
+
+  it('applies scroll targets and keeps horizontal header scrolling in sync', () => {
+    const { grid, root } = controls();
+    const view = root.querySelector<HTMLElement>('.viewport')!;
+    const header = root.querySelector<HTMLElement>('.headings')!;
+    expect(view.scrollTop).toBe(120);
+    view.scrollLeft = 42;
+    view.dispatchEvent(new Event('scroll'));
+    expect(header.scrollLeft).toBe(42);
+    header.scrollLeft = 12;
+    header.dispatchEvent(new Event('scroll'));
+    expect(view.scrollLeft).toBe(12);
+    grid.dispose();
+  });
+
+  it('respects native editor keys, cancels edits and forwards traversal commands', () => {
+    const { grid, root, key } = controls();
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    const input = root.querySelector('input')!;
+    key(cell, 'F2');
+    expect(root.activeElement).toBe(input);
+    input.value = 'pending';
+    expect(key(input, 'ArrowLeft')).toBe(true);
+    key(input, 'Escape');
+    expect(input.value).toBe('original');
+    expect(root.activeElement).toBe(cell);
+    key(cell, 'Home', { metaKey: true });
+    key(cell, 'Tab', { shiftKey: true });
+    key(cell, 'ArrowDown', { altKey: true });
+    key(cell, 'ArrowUp', { ctrlKey: true });
+    expect(set.mock.calls).toEqual([
+      ['navigate', 'r1', 'name', 'Ctrl+Home'],
+      ['navigate', 'r1', 'name', 'Shift+Tab'],
+    ]);
+    grid.dispose();
+  });
+});
+
+describe('standalone component isolation', () => {
+  it('avoids partial setup on bad modules and dispatches through mounted parts', () => {
+    expect(() => defineWasmGrid({} as never, 'broken-wasm')).toThrow(TypeError);
+    expect(customElements.get('broken-wasm')).toBeUndefined();
+    const grid = mount();
+    render.mockReturnValueOnce(
+      '<div><div class="viewport"><ui-grid-wasm-row data-row="a"><ui-grid-wasm-cell role="gridcell" data-col="score" tabindex="0">10</ui-grid-wasm-cell><button data-action="detail">more</button></ui-grid-wasm-row></div></div>',
+    );
+    grid.flush();
+    const cell = grid.shadowRoot!.querySelector('ui-grid-wasm-cell') as HTMLElement & {
+      set: (action: string) => void;
+    };
+    cell.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: ' ' }));
+    grid.shadowRoot!.querySelector('button')!.click();
+    expect(set.mock.calls).toEqual([
+      ['select', 'a', 'score', null],
+      ['detail', 'a', '', null],
+    ]);
+    cell.remove();
+    expect(() => cell.set('select')).toThrow('Component needs a grid');
+    grid.dispose();
+  });
+
+  it('fits only the targeted column and forwards measured pixels to Rust', () => {
+    const grid = mount();
+    render.mockReturnValueOnce(
+      '<div><div data-col="name"><button data-action="sort">Name</button><span class="resizer" aria-valuenow="131"></span></div><div class="viewport"><ui-grid-wasm-cell data-col="name">text</ui-grid-wasm-cell><ui-grid-wasm-cell data-col="skip">ignored</ui-grid-wasm-cell></div></div>',
+    );
+    grid.flush();
+    const range = document.createRange();
+    const rect = vi
+      .spyOn(range, 'getBoundingClientRect')
+      .mockReturnValueOnce(new DOMRect(0, 0, 72, 20))
+      .mockReturnValueOnce(new DOMRect(0, 0, 99, 20));
+    vi.spyOn(document, 'createRange').mockReturnValueOnce(range);
+    try {
+      grid
+        .shadowRoot!.querySelector('button')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      grid
+        .shadowRoot!.querySelector('.resizer')!
+        .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      expect(rect).toHaveBeenCalledTimes(2);
+      expect(set.mock.calls).toEqual([
+        ['fit', '', 'name', 72],
+        ['fitMore', '', 'name', 99],
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+      grid.dispose();
+    }
+  });
+});

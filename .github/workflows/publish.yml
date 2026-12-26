@@ -375,3 +375,37 @@ jobs:
           fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  publish-vanilla-wasm:
+    needs: resolve-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve-release.outputs.ref }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.4.0
+          registry-url: https://registry.npmjs.org
+          scope: '@ornery'
+          cache: npm
+          cache-dependency-path: projects/ui-grid-vanilla-wasm/package-lock.json
+      - name: Prepare the standalone package
+        env:
+          VERSION: ${{ needs.resolve-release.outputs.version }}
+        run: |
+          npm run version:sync -- "$VERSION"
+          npm ci --prefix projects/ui-grid-vanilla-wasm
+          projects/ui-grid-vanilla-wasm/node_modules/.bin/playwright-core install --with-deps firefox webkit
+          npm run test:vanilla-wasm
+      - name: Publish the standalone package
+        working-directory: projects/ui-grid-vanilla-wasm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.resolve-release.outputs.version }}
+        run: |
+          if npm view "@ornery/ui-grid-vanilla-wasm@$VERSION" version >/dev/null 2>&1; then
+            echo "@ornery/ui-grid-vanilla-wasm@$VERSION already published, skipping"
+          else
+            npm publish --ignore-scripts --access public --registry=https://registry.npmjs.org
+          fi

@@ -1,0 +1,56 @@
+{
+  "name": "@ornery/ui-grid-vanilla-wasm",
+  "version": "5.0.5",
+  "description": "Standalone UI Grid web component with a bundled Rust WebAssembly renderer",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orneryd/ui-grid.git",
+    "directory": "projects/ui-grid-vanilla-wasm"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "NOTICE.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./renderer.wasm": "./dist/renderer.wasm"
+  },
+  "sideEffects": [
+    "./dist/browser.js"
+  ],
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json",
+    "test": "vitest run --environment happy-dom src",
+    "test:coverage": "vitest run --environment happy-dom src --coverage",
+    "test:package": "node test/package.mjs",
+    "test:browser": "node test/grid-browser-matrix.mjs && node test/integration.mjs",
+    "verify": "npm run build && npm run test:coverage && npm run test:package && npm run test:browser",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@ornery/web-components": "4.0.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "happy-dom": "21.0.4",
+    "morphdom": "2.7.8",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

@@ -18,6 +18,7 @@ const packageFiles = [
   'projects/ui-grid-react/package.json',
   'projects/ui-grid-solid/package.json',
   'projects/ui-grid-vanilla/package.json',
+  'projects/ui-grid-vanilla-wasm/package.json',
 ];
 
 const packageLockFiles = [
@@ -27,6 +28,7 @@ const packageLockFiles = [
   'projects/ui-grid-react/package-lock.json',
   'projects/ui-grid-solid/package-lock.json',
   'projects/ui-grid-vanilla/package-lock.json',
+  'projects/ui-grid-vanilla-wasm/package-lock.json',
 ];
 
 const internalPackages = [
@@ -35,6 +37,7 @@ const internalPackages = [
   '@ornery/ui-grid-react',
   '@ornery/ui-grid-solid',
   '@ornery/ui-grid-vanilla',
+  '@ornery/ui-grid-vanilla-wasm',
 ];
 
 function updatePackageJson(filePath) {
