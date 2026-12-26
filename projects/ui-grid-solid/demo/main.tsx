@@ -1,6 +1,7 @@
 import { createSignal, onCleanup } from 'solid-js';
 import { render } from '@solidjs/web';
 import { UiGrid } from '../src';
+import { version } from '../package.json';
 import './styles.css';
 import type {
   UiGridApi,
@@ -156,7 +157,7 @@ export function App() {
       </div>
       <footer class="grid-footer">
         <span><span class="status-dot" /> Virtualization active</span>
-        <span>SolidJS · uiGrid 1.0.8</span>
+        <span>SolidJS · uiGrid {version}</span>
       </footer>
     </section>
   </main>;
