@@ -16,6 +16,7 @@
 - **React cell templates** (#7441) — refresh projected cells when rows use custom or default identities.
 - **Angular expanded-row templates** — render the configured detail template and refresh it when row data changes.
 - **WASM bridge** (#7433, #7442) — preserve live row objects and normalize saved pagination consistently; serialization auditing no longer mistakes shared values for cycles.
+- **WASM opt-in in Vite** — initialize the web runtime in browsers so the WASM engine can load without a bundler-specific WASM plugin.
 - **Declarative templates** (#7436, #7437) — interpolate values without turning data into HTML structure, while preserving text in styles and attributes.
 - **Filtered trees** — reveal matching descendants beneath collapsed ancestors without changing saved expansion state; branches can still be collapsed while a filter is active.
 - **Tree and export events** (#7426, #7427, #7429) — emit the correct tree transition events, preserve collapsed state, and honor effective exporter options.

@@ -1,0 +1,5 @@
+- [x] Reproduce the browser initialization failure and isolate the runtime entry.
+- [x] Initialize the browser web entry and preserve Node initialization.
+- [x] Verify the production Vite browser and Node paths and add a unit regression.
+- [x] Verify full coverage and package builds locally.
+- [ ] Verify release-branch CI after integration.
