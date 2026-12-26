@@ -9,7 +9,8 @@
       [routerLinkActiveOptions]="{ exact: true }">Demo</a>
     <a class="nav-link" routerLink="/react" routerLinkActive="nav-link-active">React</a>
     <a class="nav-link" routerLink="/web-components" routerLinkActive="nav-link-active">Web Components</a>
-    <a class="nav-link" routerLink="/docs" routerLinkActive="nav-link-active">Docs</a>
+    <a class="nav-link" routerLink="/docs/wasm" routerLinkActive="nav-link-active" #wasmLink="routerLinkActive">WASM</a>
+    <a class="nav-link" routerLink="/docs" routerLinkActive #docsLink="routerLinkActive" [class.nav-link-active]="docsLink.isActive && !wasmLink.isActive">Docs</a>
     <a class="nav-link" routerLink="/themes" routerLinkActive="nav-link-active">Themes</a>
     <a class="nav-link" [href]="repoUrl" target="_blank" rel="noreferrer noopener">
       GitHub

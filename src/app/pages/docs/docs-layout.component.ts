@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
+import { DocsWasmComponent } from './topics/wasm.component';
 import { DocsGettingStartedComponent } from './topics/getting-started.component';
 import { DocsFeaturesComponent } from './topics/features.component';
 import { DocsThemingTopicComponent } from './topics/theming-topic.component';
@@ -32,6 +33,7 @@ import { DocsReactComponent } from './topics/react.component';
   imports: [
     RouterLink,
     DocsGettingStartedComponent,
+    DocsWasmComponent,
     DocsFeaturesComponent,
     DocsThemingTopicComponent,
     DocsApiReferenceComponent,
@@ -63,6 +65,7 @@ import { DocsReactComponent } from './topics/react.component';
 export class DocsLayoutComponent {
   protected readonly topics = [
     { id: 'getting-started', label: 'Getting Started' },
+    { id: 'wasm', label: 'Standalone WASM' },
     { id: 'features', label: 'Features' },
     { id: 'theming', label: 'Theming' },
     { id: 'api-reference', label: 'API Reference' },
