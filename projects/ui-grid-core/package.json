@@ -2,6 +2,12 @@
   "name": "@ornery/ui-grid-core",
   "version": "5.0.4",
   "description": "Framework-neutral UI Grid core runtime, models, styling, and WASM bridge",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orneryd/ui-grid.git",
+    "directory": "projects/ui-grid-core"
+  },
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
