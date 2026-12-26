@@ -34,13 +34,14 @@
   "devDependencies": {
     "@ornery/ui-grid-core": "file:../ui-grid-core",
     "@ornery/ui-grid-vanilla": "file:../ui-grid-vanilla",
-    "@solidjs/web": "2.0.0-rc.18",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "2.0.6",
     "happy-dom": "^21.0.4",
-    "solid-js": "2.0.0-rc.18",
+    "semver": "^7.8.6",
+    "solid-js": "2.0.6",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
-    "vite-plugin-solid": "3.0.0-next.27",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "build": "vite build && vite build --ssr src/index.ts && tsc -p tsconfig.build.json",
