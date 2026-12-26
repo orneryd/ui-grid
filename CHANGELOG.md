@@ -2,6 +2,10 @@
 
 ## v5.0.5
 
+### Added
+
+- **Standalone WASM grid** — install `@ornery/ui-grid-vanilla-wasm` for a framework-free `<ui-grid-wasm>` element with its own renderer, keyboard navigation, column resizing and custom cell templates.
+
 ### Fixed
 
 - **Package metadata** — include the MIT license notice and declare license and repository information in all five npm packages. CI now checks the packed artifacts.

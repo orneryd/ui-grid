@@ -1,0 +1,18 @@
+## 1. Distribution
+
+- [x] 1.1 Isolate the package, registration and dependencies from existing entry points.
+- [x] 1.2 Pin assets built by the Rust repository and verify the checksums on every build.
+- [x] 1.3 Include the package and lockfile in version sync and add an independent npm publish job.
+
+## 2. Browser contract
+
+- [x] 2.1 Bind scalar updates to one retained Rust grid per element.
+- [x] 2.2 Preserve browser-owned cell templates and keep offscreen instances bounded.
+- [x] 2.3 Test startup, load retries, concurrent registration and browser entry points.
+
+## 3. Verification
+
+- [x] 3.1 Install a packed tarball offline and test types, server import, dev and production assets.
+- [x] 3.2 Run unit coverage and browser scenarios in Chrome, Firefox and WebKit.
+- [x] 3.3 Verify simultaneous use of the existing and standalone grids in both load orders.
+- [x] 3.4 Document supported features, physical scroll limits and package size.

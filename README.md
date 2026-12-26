@@ -172,6 +172,26 @@ function MyGrid() {
 }
 ```
 
+### Standalone WASM web component
+
+Install `@ornery/ui-grid-vanilla-wasm` on its own. It includes the renderer and has no runtime npm dependencies. Each grid accepts scalar updates by row and column key.
+
+```sh
+npm install @ornery/ui-grid-vanilla-wasm
+```
+
+```js
+import { registerWasmGrid } from '@ornery/ui-grid-vanilla-wasm';
+
+await registerWasmGrid();
+const grid = document.createElement('ui-grid-wasm');
+grid.header('column', '', 'name', 'Name');
+grid.cell('cell', 'r1', 'name', 'Ada');
+document.body.append(grid);
+```
+
+See the [package guide](projects/ui-grid-vanilla-wasm/README.md) for static hosting, templates and differences from the standard component. Existing framework adapters continue using `<ui-grid-element>`.
+
 ### Web Components (Vanilla)
 
 The grid's rendering engine is a framework-free custom element (`<ui-grid-element>`) built on `@ornery/ui-grid-core` with pure DOM rendering and Shadow DOM encapsulation. Both the Angular and React wrappers are thin bridges around this same element — they mount `<ui-grid-element>`, pass options, and project framework-specific templates into it via a slot-based portal system.

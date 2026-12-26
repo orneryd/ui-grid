@@ -7,6 +7,7 @@ const license = readFileSync('LICENSE.md', 'utf8');
 const packages = [
   ['@ornery/ui-grid-core', 'projects/ui-grid-core', 'projects/ui-grid-core'],
   ['@ornery/ui-grid-vanilla', 'projects/ui-grid-vanilla', 'projects/ui-grid-vanilla'],
+  ['@ornery/ui-grid-vanilla-wasm', 'projects/ui-grid-vanilla-wasm', 'projects/ui-grid-vanilla-wasm'],
   ['@ornery/ui-grid-react', 'projects/ui-grid-react', 'projects/ui-grid-react'],
   ['@ornery/ui-grid-solid', 'projects/ui-grid-solid', 'projects/ui-grid-solid'],
   ['@ornery/ui-grid', 'dist/ui-grid', 'projects/ui-grid'],
