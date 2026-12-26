@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UI Grid · Million-row WASM demo</title>
+  <style>
+    body { margin: 4rem auto; max-width: 48rem; padding: 0 1rem; font: 1rem/1.4 system-ui; color:#183655 }
+    h1 { font-size: 1.75rem; margin-bottom:.3rem }
+    output { display:block; margin:1rem 0 }
+    button { font:inherit; cursor:pointer }
+    ui-grid-wasm { --ui-grid-viewport-height:400px }
+    ui-grid-wasm::part(header) { background: #eef6ff }
+    ui-grid-wasm::part(cell) { padding:.4rem }
+    .badge { border:0; border-radius:1rem; padding:.1rem .7rem; background:#edf1f7 }
+    .badge[data-status="Open"] { background:#d1fae5; color:#064e3b }
+  </style>
+</head>
+<body>
+  <h1>One million orders</h1>
+  <p>Click a status to change it. Scroll to the end to check the last order.</p>
+  <output id="progress" aria-live="polite">Loading the renderer…</output>
+  <ui-grid-wasm data-title="Orders">
+    <template slot="cell-status">
+      <order-status data-key="{{rowId}}" status="{{value}}"></order-status>
+    </template>
+  </ui-grid-wasm>
+  <script type="module">
+    const progress = document.querySelector('#progress');
+    const grid = document.querySelector('ui-grid-wasm');
+    class OrderStatus extends HTMLElement {
+      static observedAttributes = ['status'];
+      button = document.createElement('button');
+      connectedCallback() {
+        this.button.className = 'badge';
+        this.button.onclick = event => {
+          event.stopPropagation();
+          grid.cell('cell', this.dataset.key, 'status', this.getAttribute('status') === 'Open' ? 'Closed' : 'Open');
+        };
+        this.replaceChildren(this.button);
+      }
+      attributeChangedCallback(_, previous, value) {
+        this.button.dataset.status = value;
+        this.button.textContent = value;
+      }
+    }
+    customElements.define('order-status', OrderStatus);
+    async function load() {
+      const { registerWasmGrid } = await import('../dist/index.js');
+      await registerWasmGrid();
+      grid.header('column', '', 'order', 'Order');
+      grid.header('column', '', 'status', 'Status');
+      grid.header('type', '', 'order', 'number');
+      grid.set('reserve', '', '', 1000000);
+      let deadline = performance.now() + 6;
+      for (let i = 1; i <= 1000000; i++) {
+        grid.push('order-' + i);
+        grid.push(i);
+        grid.push('Open');
+        if (i === 512 || (i % 512 === 0 && performance.now() >= deadline)) {
+          progress.textContent = i.toLocaleString() + ' orders loaded';
+          if (i === 512) grid.flush();
+          if (globalThis.scheduler?.yield) await scheduler.yield();
+          else await new Promise(resolve => setTimeout(resolve, 0));
+          deadline = performance.now() + 6;
+        }
+      }
+      grid.flush();
+      progress.textContent = '1,000,000 orders loaded';
+    }
+    load().catch(error => {
+      progress.textContent = 'Loading failed. Check that the module and renderer.wasm are served together.';
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
