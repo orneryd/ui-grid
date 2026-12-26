@@ -9,7 +9,7 @@
 
 **The modern web data grid for Angular, React, and Web Components. Every feature is free and open source.**
 
-Rust, WASM implementation, egui, and native adapter source and documentation live in [orneryd/uiGrid](https://github.com/orneryd/uiGrid).
+[Try the standalone WASM grid](https://orneryd.github.io/ui-grid/#/docs/wasm) or read the [browser API and architecture guide](docs/wasm.md). This repository ships the npm component. [orneryd/uiGrid](https://github.com/orneryd/uiGrid) owns the Rust renderer, egui and native adapters.
 
 v5.x + is in use by my other project, [NornicDB](https://github.com/orneryd/NornicDB), in the web ui components (It's a high-performance golang graph+vector database if you want to take a look)
 
@@ -77,11 +77,17 @@ Everything below ships free and MIT-licensed. No enterprise tier, no license key
 
 ## Quick Start
 
+For a framework-free WASM grid, go to [Standalone WASM web component](#standalone-wasm-web-component). The steps below set up the standard Angular grid.
+
+### Angular installation
+
 ```bash
 npm install @ornery/ui-grid
 ```
 
-The grid runs on its TypeScript engine. The Rust/WASM engine is optional and
+### Optional computation engine for the standard grid
+
+The standard grid runs on its TypeScript engine. The Rust/WASM engine is optional and
 loads only when your app asks for it. To load it through your bundler, install
 it and enable it once at startup:
 
@@ -173,6 +179,8 @@ function MyGrid() {
 ```
 
 ### Standalone WASM web component
+
+[Run the demo](https://orneryd.github.io/ui-grid/#/docs/wasm) · [Full browser example](projects/ui-grid-vanilla-wasm/demo/orders.html) · [Component diagrams and API](docs/wasm.md)
 
 Install `@ornery/ui-grid-vanilla-wasm` on its own. It includes the renderer and has no runtime npm dependencies. Each grid accepts scalar updates by row and column key.
 
@@ -353,6 +361,7 @@ See [docs/custom-builds.md](./docs/custom-builds.md) for the full feature flag t
 | [Tree View](./docs/tree-view.md)                  | Hierarchical data, options, API                        |
 | [Expandable Rows](./docs/expandable-rows.md)      | Master/detail, template context, API                   |
 | [Custom Builds](./docs/custom-builds.md)          | Feature flags, build presets, locale baking            |
+| [Standalone WASM](./docs/wasm.md) | Interactive grid, architecture, scalar commands and events |
 | [Web Component](./docs/web-component.md)          | Vanilla `<ui-grid-element>` custom element usage       |
 | [Internationalization](./docs/i18n.md)            | Runtime overrides, build-time locales                  |
 | [Accessibility](./docs/accessibility.md)          | ARIA roles, keyboard navigation, screen reader support |
@@ -368,6 +377,8 @@ Interactive versions of all web documentation are also available in the [live de
 npm start          # Dev server at localhost:4200
 npm test           # Run tests (Vitest)
 npm run build      # Production build
+npm run build:pages     # Site with project-relative WASM assets
+npm run test:pages      # Browser checks after setup in docs/wasm.md
 npm run build:library   # Build the library (ng-packagr)
 npm run start:vanilla   # Run the framework-neutral browser demo at 127.0.0.1:4174
 ```

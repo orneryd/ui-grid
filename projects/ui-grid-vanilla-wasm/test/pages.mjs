@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, relative, sep } from 'node:path';
+import { chromium, firefox, webkit } from 'playwright-core';
+
+// Serve the actual Angular production output at the same subpath as GitHub Pages.
+const folder = 'dist/uiGrid/browser';
+const files = new Set(
+  (await readdir(folder, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/')),
+);
+const guide = await readFile('docs/wasm.md', 'utf8');
+const snippet = guide.match(/^```js\r?\n([\s\S]*?)\r?\n```/m)?.[1];
+assert.ok(snippet, 'Missing JS example in docs/wasm.md');
+const mime = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.wasm': 'application/wasm',
+};
+const server = createServer(async (request, response) => {
+  const path = new URL(request.url, 'http://localhost').pathname;
+  const name = path.slice('/ui-grid/'.length) || 'index.html';
+  if (!path.startsWith('/ui-grid/') || !files.has(name)) return response.writeHead(404).end();
+  response.writeHead(200, { 'content-type': mime[extname(name)] ?? 'application/octet-stream' });
+  response.end(await readFile(join(folder, name)));
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = 'http://127.0.0.1:' + server.address().port + '/ui-grid/';
+try {
+  for (const [engine, driver] of Object.entries({ chromium, firefox, webkit })) {
+    const browser = await driver.launch(engine === 'chromium' ? { channel: 'chrome' } : {});
+    try {
+      const page = await browser.newPage({ viewport: { width: 1366, height: 960 } });
+      page.setDefaultTimeout(10000);
+      const errors = [];
+      const downloads = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('response', (r) => {
+        if (r.url().endsWith('renderer.wasm')) downloads.push([r.url(), r.status()]);
+      });
+      if (!process.env.PAGES_SHOTS) await page.route('https://**/*', (route) => route.abort());
+      await page.goto(base + '#/docs/web-component');
+      await page.locator('app-docs-web-component').waitFor();
+      assert.deepEqual(downloads, []);
+      await page.locator('.nav-link', { hasText: 'WASM' }).click();
+      const grid = page.locator('ui-grid-wasm');
+      const cell = grid.locator('[data-row="order-1"] [data-col="order"]');
+      await cell.waitFor();
+      await page.locator('.count', { hasText: '100 rows loaded' }).waitFor();
+      assert.deepEqual(downloads, [[base + 'wasm/renderer.wasm', 200]]);
+      assert.equal(await page.locator('figure').count(), 2);
+      assert.equal(await page.locator('.docs-table tbody tr').count(), 9);
+      if (process.env.PAGES_SHOTS && engine === 'chromium') {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: process.env.PAGES_SHOTS + '/desktop.png' });
+        await page.locator('figure').first().scrollIntoViewIfNeeded();
+        await page
+          .locator('figure')
+          .first()
+          .screenshot({ path: process.env.PAGES_SHOTS + '/architecture.png' });
+      }
+      const badge = grid.locator('button[data-key="order-1"]');
+      await badge.click();
+      await grid.locator('button[data-key="order-1"][data-status="Closed"]').waitFor();
+      assert.match(await page.locator('.event output').innerText(), /order-1.*Closed/);
+      const units = grid.locator('[data-col=units] [data-action=sort]');
+      await units.click();
+      await grid.locator('[data-col=units][aria-sort=ascending]').waitFor();
+      const filter = grid.locator('[data-col=city] input');
+      await filter.fill('Phoenix');
+      await page.waitForFunction(() => {
+        const cells = document
+          .querySelector('ui-grid-wasm')
+          .shadowRoot.querySelectorAll('[role=gridcell][data-col=city]');
+        return cells.length > 0 && [...cells].every((c) => c.textContent === 'Phoenix');
+      });
+      await grid.locator('[role=gridcell][data-col=city]').first().waitFor();
+      const handle = grid.locator('[data-col=order] [role=separator]');
+      const width = Number(await handle.getAttribute('aria-valuenow'));
+      await handle.press('ArrowRight');
+      await grid.locator('[data-col=order] [aria-valuenow="' + (width + 8) + '"]').waitFor();
+      await page.getByRole('button', { name: '10,000', exact: true }).click();
+      await page.locator('.count', { hasText: '10,000 rows loaded' }).waitFor();
+      await cell.press('Control+End');
+      await grid.locator('[data-row="order-10000"] .cell-focused').waitFor();
+      const old = await grid.elementHandle();
+      await page.getByRole('button', { name: '1,000,000', exact: true }).click();
+      assert.equal(await old.evaluate((el) => el.shadowRoot.childElementCount), 0);
+      await page.waitForFunction(() =>
+        document.querySelector('ui-grid-wasm')?.shadowRoot?.querySelector('[role=gridcell]'),
+      );
+      if (engine === 'chromium') {
+        await page
+          .locator('.count', { hasText: '1,000,000 rows loaded' })
+          .waitFor({ timeout: 60000 });
+        await cell.press('Control+End');
+        await grid.locator('[data-row="order-1000000"] .cell-focused').waitFor();
+        assert.ok((await grid.locator('ui-grid-wasm-row').count()) < 40);
+      }
+      const active = await grid.elementHandle();
+      await page.getByRole('link', { name: 'Web Component', exact: true }).click();
+      await page.locator('app-docs-web-component').waitFor();
+      assert.equal(await active.evaluate((el) => el.shadowRoot.childElementCount), 0);
+      await page.setViewportSize({ width: 390, height: 840 });
+      await page.getByRole('link', { name: 'Standalone WASM', exact: true }).click();
+      await cell.waitFor();
+      assert.equal(downloads.length, 1);
+      await page.locator('summary').click();
+      assert.equal(
+        await page.locator('details code').textContent(),
+        await readFile('projects/ui-grid-vanilla-wasm/demo/orders.html', 'utf8'),
+      );
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.PAGES_SHOTS && engine === 'chromium') {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({ path: process.env.PAGES_SHOTS + '/mobile.png' });
+      }
+      const example = await page
+        .getByRole('link', { name: /Open the standalone example/ })
+        .getAttribute('href');
+      await page.goto(new URL(example, base).href);
+      await page.locator('body > output', { hasText: 'Ready' }).waitFor();
+      await page.locator('order-status[data-id=b] button').click();
+      await page.locator('order-status[data-id=b][status=Open]').waitFor();
+      await page.locator('#save').click();
+      await page.locator('[data-action=next]').click();
+      await grid.locator('[data-row="c"]').waitFor();
+      await page.locator('#restore').click();
+      await grid.locator('[data-row="b"]').waitFor();
+      await page.locator('#csv').click();
+      assert.match(await page.locator('pre').textContent(), /B-102.*24.*Open/);
+      await page.route('**/renderer.wasm', (route) => route.abort(), { times: 1 });
+      await page.goto(base + '#/docs/wasm');
+      await page.getByRole('button', { name: 'retry' }).click();
+      await cell.waitFor();
+      // Run the documented npm import unchanged against the built package.
+      const guideUrl = base + 'guide-example.html';
+      await page.route(guideUrl, (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><script type="importmap">{"imports":{"@ornery/ui-grid-vanilla-wasm":"./wasm/index.js"}}</script><body><script type="module">${snippet}</script>`,
+        }),
+      );
+      const csv = page.waitForEvent('console', (msg) => msg.text().includes('A-101'));
+      await page.goto(guideUrl);
+      const filtered = (await csv).text();
+      assert.match(filtered, /A-101[\s\S]*C-103/);
+      assert.doesNotMatch(filtered, /B-102/);
+      const restored = await grid.evaluate((el) => el.exportCsv());
+      assert.match(restored, /B-102[\s\S]*A-101/);
+      assert.doesNotMatch(restored, /C-103/);
+      await grid.locator('button[data-id=b]').click();
+      await grid.locator('button[data-id=b]', { hasText: 'Open' }).waitFor();
+      assert.deepEqual(errors, []);
+      console.log(engine, 'Pages demo, navigation, example and retry passed');
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.close();
+}

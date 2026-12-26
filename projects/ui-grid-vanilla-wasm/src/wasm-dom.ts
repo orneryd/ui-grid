@@ -1,3 +1,4 @@
+/// <reference path="./ornery-bindings.d.ts" />
 import { ContextBinding } from '@ornery/web-components';
 import { CellTemplates } from './wasm-cell-templates';
 import { Frame } from './wasm-frame';

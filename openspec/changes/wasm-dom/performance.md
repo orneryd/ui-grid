@@ -10,9 +10,9 @@ The package test packs the built output, checks the contents and installs it in 
 | Size-optimized renderer | 1,235,101 bytes |
 | Renderer with gzip | 465,917 bytes |
 | JavaScript host and bindings with gzip | 9,085 bytes |
-| npm tarball, including declarations and notices | 478,737 bytes |
+| npm tarball, including declarations and notices | 478,889 bytes |
 
-The Ubuntu CI job on Node 26.4.0 packed the same 1,273,621 unpacked bytes into 498,673 bytes. Compressed sizes depend on the compression implementation.
+Compressed sizes depend on the compression implementation and the packaged documentation. CI checks the actual archive against the limit on each run.
 
 The binary is about 18% smaller than the initial build. The npm archive contains one binary and installs no additional runtime packages. HTTP transfer sizes depend on server compression. Vite development and production both requested one binary under a nested base path.
 

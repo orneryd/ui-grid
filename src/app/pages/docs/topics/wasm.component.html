@@ -1,0 +1,176 @@
+<section class="docs-topic">
+  <h1>Standalone WASM grid</h1>
+  <p class="docs-lead">
+    Explore up to a million orders in your browser. Rust sorts, filters and renders the visible
+    rows. The status buttons belong to the page.
+  </p>
+  <div class="docs-grid-demo">
+    <div class="toolbar">
+      <strong>Orders</strong>
+      <div role="group" aria-label="Load a fresh dataset">
+        @for (size of sizes; track size) {
+          <button
+            type="button"
+            [disabled]="loading()"
+            [attr.aria-pressed]="count() === size && !loading()"
+            (click)="load(size)"
+          >
+            {{ size.toLocaleString('en-US') }}
+          </button>
+        }
+      </div>
+      <span class="count" [attr.aria-busy]="loading()"
+        >{{ count().toLocaleString('en-US') }} rows {{ loading() ? 'loading…' : 'loaded' }}</span
+      >
+    </div>
+    @if (failed()) {
+      <p role="alert">
+        Couldn’t start the grid. Check your connection and
+        <button type="button" (click)="load(100)">retry</button>.
+      </p>
+    }
+    <div #mount class="orders" [inert]="loading()"></div>
+    <div class="event">
+      <strong>Last action</strong><output>{{ action() }}</output>
+    </div>
+  </div>
+  <p>
+    Click a heading to sort, drag its edge to resize or type in a filter. Use <kbd>Ctrl</kbd> +
+    <kbd>End</kbd> from a grid cell to reach the last row. Choosing a row count resets the example.
+    Larger datasets use more device memory.
+  </p>
+
+  <h2>Install and register</h2>
+  <app-code-block lang="shell" [code]="install" />
+  <p>
+    The package includes its renderer. Call <code>registerWasmGrid()</code> in the browser, then
+    create a grid or use existing <code>&lt;ui-grid-wasm&gt;</code> markup.
+  </p>
+  <app-code-block lang="JavaScript" [code]="usage" />
+  <p>
+    For automatic registration, import <code>ready</code> from
+    <code>&#64;ornery/ui-grid-vanilla-wasm/browser</code> and await it. For custom hosting, pass a
+    URL to <code>registerWasmGrid('/assets/renderer.wasm')</code>. Serve the binary as
+    <code>application/wasm</code>. A failed registration can be retried.
+  </p>
+
+  <h2>Component architecture</h2>
+  <figure>
+    <figcaption>One shared runtime, one Rust state per grid</figcaption>
+    <div class="node">
+      <strong>Application · light DOM</strong>Data bindings, templates and custom elements
+    </div>
+    <div class="edge">↓ scalar updates &nbsp; ↑ browser events</div>
+    <div class="node host">
+      <strong>&lt;ui-grid-wasm&gt; · browser host</strong>
+      <div class="parts">
+        <span>Header · filter</span><span>Row · group</span> <span>Cell · editor</span
+        ><span>Pager · template</span>
+      </div>
+    </div>
+    <div class="edge">↓ commands and measurements &nbsp; ↑ HTML frame</div>
+    <div class="node rust">
+      <strong>DomGrid · Rust / WebAssembly</strong> Column values → sort and filter → virtual window
+      → escaped HTML
+    </div>
+  </figure>
+  <p>
+    Seven custom elements in the shadow root and the host’s template binding share eight component
+    APIs. Each routes to the same <code>DomGrid</code>. Rust owns selection, validation, layout and
+    the row cache. The host reconciles keyed elements and projects your content into named slots.
+    Each cell can use the shared runtime without creating another WASM instance.
+  </p>
+
+  <h2>Follow one edit</h2>
+  <figure>
+    <figcaption>Click Open on the first order</figcaption>
+    <ol class="flow">
+      <li>
+        <strong>Browser</strong
+        ><span>The button supplies <code>order-1</code> and the next status.</span>
+      </li>
+      <li>
+        <strong>Host → Rust</strong><code>grid.cell('cell', 'order-1', 'status', 'Closed')</code>
+      </li>
+      <li>
+        <strong>Rust → host</strong
+        ><span
+          >On the next frame, <code>render(scrollTop, height)</code> returns the visible grid HTML,
+          including the status slot.</span
+        >
+      </li>
+      <li>
+        <strong>Browser</strong
+        ><span
+          >The existing button shows Closed. The host emits <code>grid-render</code> after
+          committing the frame.</span
+        >
+      </li>
+    </ol>
+  </figure>
+  <p>
+    Synchronous writes share an animation frame. An empty renderer result leaves the DOM untouched.
+    The host keeps up to 64 offscreen template instances. Store durable state by row ID.
+  </p>
+
+  <h2>Complete browser example</h2>
+  <p>
+    <a href="wasm/orders.html" target="_blank" rel="noopener">Open the standalone example ↗</a> to
+    change a custom status element, sort numeric values, page through orders, save and restore a
+    view, and export the current page. To run it yourself, serve this HTML beside
+    <code>index.js</code> and <code>renderer.wasm</code> from the package’s
+    <code>dist/</code> directory over HTTP.
+  </p>
+  @if (source()) {
+    <details>
+      <summary>View complete HTML and JavaScript</summary>
+      <app-code-block lang="HTML" [code]="source()" />
+    </details>
+  }
+
+  <h2>API reference</h2>
+  <p>
+    Call <code>grid.method(action, rowId, column, value)</code>. The first three arguments are
+    strings. Supply <code>''</code> for an unused key. Values accept strings, finite numbers,
+    booleans and <code>null</code>. Keep objects, callbacks, templates and events in the browser.
+  </p>
+  <table class="docs-table docs-table-compact">
+    <thead>
+      <tr>
+        <th scope="col">Method</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (op of operations; track op[0]) {
+        <tr>
+          <th scope="row">
+            <code>{{ op[0] }}</code>
+          </th>
+          <td>{{ op[1] }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <ul>
+    <li>
+      <code>push(value)</code> takes one unique string key, then one value per column in definition
+      order. A row appears when complete. Use <code>null</code> for a missing field.
+    </li>
+    <li>
+      <code>flush()</code> renders pending writes immediately. <code>exportCsv()</code> returns the
+      displayed page as text. <code>dispose()</code> releases the grid permanently.
+    </li>
+    <li>
+      <code>grid-action</code> reports user actions with <code>action</code>, <code>row</code>,
+      <code>column</code> and <code>value</code> in <code>event.detail</code>. Custom controls
+      handle their own events. Listen for <code>grid-render</code> to observe committed frames.
+    </li>
+  </ul>
+  <p>
+    See the
+    <a href="https://github.com/orneryd/ui-grid/blob/main/docs/wasm.md">design and API guide</a> for
+    argument values, attributes and projection. For GridOptions, framework templates or the optional
+    computation engine, use the <a href="#/docs/web-component">standard web component</a>.
+  </p>
+</section>

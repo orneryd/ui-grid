@@ -1,19 +1,20 @@
 # UI Grid — Agent Instructions
 
-Web data grid with a framework-neutral TypeScript core, Angular, React, SolidJS, and a vanilla web component. The compiled Rust/WASM core is consumed from `@ornery/ui-grid-wasm`.
+Web data grid with a framework-neutral TypeScript core, Angular, React, SolidJS, and a vanilla web component. The standard grid can use `@ornery/ui-grid-wasm`. The standalone grid includes its own compiled renderer.
 
 ## Architecture
 
 ```
 projects/ui-grid-core/     Pure TypeScript engine (pipeline, sorting, filtering, grouping, etc.)
 projects/ui-grid-vanilla/  <ui-grid-element> custom element — the rendering engine
+projects/ui-grid-vanilla-wasm/  <ui-grid-wasm> standalone browser host and pinned renderer
 projects/ui-grid-react/    React wrapper (mounts vanilla element, projects via portals)
 projects/ui-grid-solid/    SolidJS wrapper (mounts vanilla element, projects via Solid roots)
 projects/ui-grid/          Angular wrapper (mounts vanilla element, projects via ng-template)
 src/app/                   Angular demo/docs application
 ```
 
-The vanilla element is the single renderer. Angular and React wrappers mount `<ui-grid-element>` and project framework templates into it via `setFrameworkRenderedSlots()` + `cellSlotsChanged` events.
+The standard wrappers share the vanilla renderer. The independent `<ui-grid-wasm>` element renders through Rust. Angular and React wrappers mount `<ui-grid-element>` and project framework templates into it via `setFrameworkRenderedSlots()` + `cellSlotsChanged` events.
 
 ## Build Commands
 
@@ -22,7 +23,9 @@ npm start                    # Dev server (Angular demo app) at localhost:4200
 npm run build                # Full production build (wasm + react + vanilla + angular app)
 npm run build:core           # Build @ornery/ui-grid-core (tsup)
 npm run build:library        # Build core + vanilla + wasm + Angular library (ng-packagr)
-npm run build:pages          # GitHub Pages production build
+npm run build:pages          # GitHub Pages production build, including standalone WASM
+npm run test:pages           # Exercise built docs after installing package test dependencies and browsers
+npm run test:vanilla-wasm    # Independent package, coverage and browser verification
 npm test                     # All test suites
 npm run test:angular         # Angular tests (vitest via ng)
 npm run test:react           # React tests (vitest)
@@ -39,6 +42,8 @@ npm run prepare:wasm         # Materialize the pinned WASM npm package into dist
 3. `@ornery/ui-grid-react` — depends on core + vanilla
 4. `@ornery/ui-grid-solid` — depends on core + vanilla
 5. `@ornery/ui-grid` (Angular) — depends on core + vanilla
+
+The standalone `projects/ui-grid-vanilla-wasm` package builds independently. The Pages app loads its browser assets only on the WASM guide. Keep the existing five packages independent of it.
 
 Always build in this order. The `build:library` script handles this automatically.
 
@@ -66,7 +71,7 @@ Interactive state that survives `setOptions`: sort, filters, expanded rows, sele
 - Test files: `*.test.ts` / `*.test.tsx` colocated with source
 - Shadow DOM testing: query via `el.shadowRoot.querySelector()`
 - jsdom lacks `adoptedStyleSheets` — polyfilled in test-setup files
-- WASM artifacts are provided by the pinned `@ornery/ui-grid-wasm` npm dependency
+- The standard grid consumes `@ornery/ui-grid-wasm`. The standalone package verifies its own compiled assets against `vendor/manifest.json`. See `docs/wasm.md` for the two contracts.
 
 ## Do NOT
 

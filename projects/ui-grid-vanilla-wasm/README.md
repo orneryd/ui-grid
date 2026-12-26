@@ -2,6 +2,8 @@
 
 Use `<ui-grid-wasm>` for a virtualized table with local sorting, filtering, grouping, trees, keyboard navigation, resizable columns, editing, paging and CSV export. The package ships one ES module and one shared Rust WebAssembly binary. It has no runtime npm dependencies. Each grid owns independent state.
 
+[Try the grid in your browser](https://orneryd.github.io/ui-grid/#/docs/wasm) · [Run the complete HTML example](https://orneryd.github.io/ui-grid/wasm/orders.html) · [Architecture and API](https://github.com/orneryd/ui-grid/blob/main/docs/wasm.md)
+
 ## Get started
 
 ```sh
@@ -39,7 +41,7 @@ Importing the main entry is safe during server rendering. Call `registerWasmGrid
 
 ## Serve the assets
 
-Vite resolves the adjacent `renderer.wasm` automatically. For a custom asset pipeline, copy the exported `@ornery/ui-grid-vanilla-wasm/renderer.wasm` to your public assets and call `await registerWasmGrid('/assets/renderer.wasm')`. Serve the binary with MIME type `application/wasm`.
+Vite resolves the adjacent `renderer.wasm` automatically. For a custom asset pipeline, copy the exported `@ornery/ui-grid-vanilla-wasm/renderer.wasm` to your public assets and call `await registerWasmGrid('/assets/renderer.wasm')`. Serve the binary with MIME type `application/wasm`. The [orders example](https://github.com/orneryd/ui-grid/blob/main/projects/ui-grid-vanilla-wasm/demo/orders.html) runs beside these files and includes a custom element, paging, saved views and CSV output.
 
 For a static site, copy `dist/index.js`, `dist/browser.js` and `dist/renderer.wasm` to the same directory on an HTTP server. The browser entry registers the element on import.
 
@@ -75,7 +77,7 @@ grid.header('resizable', '', 'status', false);
 grid.filter('filter', '', 'status', 'Paid');
 ```
 
-A custom template takes precedence over the native editor. Send a scalar with `grid.editor('edit', rowId, column, value)` from a custom input. Use `grid-render` to observe committed frames. Disconnecting suspends updates. Call `grid.dispose()` on permanent removal.
+A custom template takes precedence over the native editor. With editing enabled, send the new text with `grid.editor('edit', rowId, column, value)` from a custom input. Use `grid-render` to observe committed frames. Disconnecting suspends updates. Call `grid.dispose()` on permanent removal.
 
 ## Navigation and styling
 

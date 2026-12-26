@@ -16,6 +16,8 @@ import { CodeBlockComponent } from '../../shared/code-block.component';
         via a slot-based portal system.
       </p>
 
+      <p>For the separate <code>&lt;ui-grid-wasm&gt;</code> element, try the
+        <a href="#/docs/wasm">live WASM demo and scalar API</a>. This page covers the standard grid.</p>
       <h2>Architecture</h2>
       <p>
         <code>&#64;ornery/ui-grid-vanilla</code> owns the Shadow DOM renderer, the pipeline, and the

@@ -1,5 +1,7 @@
 # Retained grid and component contracts
 
+See the [component diagrams and end-to-end example](../../../docs/wasm.md) and [interactive guide](https://orneryd.github.io/ui-grid/#/docs/wasm).
+
 ## Ownership
 
 Each host constructs one `DomGrid` from the initialized `orneryd/uiGrid` web build. All its components share the same Rust grid. No per-cell WASM instance, object registry or JavaScript view model is needed. The standalone package registers its own element and has no JavaScript grid engine.

@@ -5,6 +5,16 @@ on:
     branches: [main, 'release/**']
     paths:
       - 'projects/ui-grid-vanilla-wasm/**'
+      - 'docs/wasm.md'
+      - 'src/app/pages/docs/**'
+      - 'src/app/app.html'
+      - 'src/app/app.routes.ts'
+      - 'src/app/app.scss'
+      - 'src/styles.scss'
+      - 'angular.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/pages.yml'
       - 'scripts/sync-versions.mjs'
       - 'scripts/check-package-metadata.mjs'
       - '.github/workflows/ci-vanilla-wasm.yml'
@@ -28,7 +38,14 @@ jobs:
         with:
           node-version: 26.4.0
           cache: npm
-          cache-dependency-path: projects/ui-grid-vanilla-wasm/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            projects/ui-grid-vanilla-wasm/package-lock.json
       - run: npm ci --prefix projects/ui-grid-vanilla-wasm
       - run: projects/ui-grid-vanilla-wasm/node_modules/.bin/playwright-core install --with-deps firefox webkit
       - run: npm run test:vanilla-wasm
+      - name: Exercise the production Pages site under /ui-grid/
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build:pages
+          npm run test:pages

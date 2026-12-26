@@ -1,0 +1,120 @@
+@use '../docs-topic';
+
+.docs-topic {
+  overflow-wrap: anywhere;
+}
+.docs-grid-demo {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.toolbar,
+.event,
+.toolbar > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.toolbar,
+.event,
+[role='alert'] {
+  padding: 0.85rem 1rem;
+}
+.toolbar > div {
+  gap: 0.25rem;
+}
+.count {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.count,
+.event {
+  color: var(--ink-soft);
+}
+.event output {
+  color: var(--teal-strong);
+  font-family: 'IBM Plex Mono', monospace;
+}
+button,
+summary {
+  background: var(--panel-surface-strong);
+  border: 1px solid var(--card-border);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--theme-radius);
+  font: inherit;
+  color: var(--ink-strong);
+  cursor: pointer;
+}
+button[aria-pressed='true'],
+button:hover,
+summary:hover {
+  color: var(--teal-strong);
+  border-color: currentColor;
+}
+summary {
+  padding: 0.75rem 1rem;
+}
+figure {
+  margin: 1rem 0;
+  text-align: center;
+  font-size: 0.94rem;
+}
+figcaption {
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+.node,
+.flow {
+  border-radius: var(--theme-radius);
+  border: 1px solid var(--card-border);
+  background: var(--panel-surface);
+}
+.node {
+  padding: 0.75rem;
+  color: var(--ink-soft);
+}
+figure strong {
+  color: var(--ink-strong);
+  display: block;
+}
+.rust {
+  background: color-mix(in srgb, var(--teal-strong) 10%, var(--panel-surface));
+}
+.edge {
+  color: var(--teal-strong);
+  font-size: 0.83rem;
+  padding: 0.45rem;
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.parts span {
+  background: var(--panel-surface-strong);
+  padding: 0.35rem;
+}
+.docs-topic .flow {
+  text-align: left;
+  padding: 0.25rem 1rem 0.25rem 2.3rem;
+}
+.flow li {
+  padding: 0.6rem 0.4rem;
+}
+.flow li + li {
+  border-top: 1px solid var(--card-border);
+}
+.flow li::marker {
+  font-weight: 700;
+  color: var(--teal-strong);
+}
+.docs-table th[scope='row'] {
+  text-transform: none;
+  font-size: 0.95rem;
+  letter-spacing: normal;
+}
+app-code-block {
+  display: block;
+  margin-bottom: 1rem;
+}
