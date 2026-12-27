@@ -74,7 +74,7 @@ Interactive state that survives `setOptions`: sort, filters, expanded rows, sele
 - Test files: `*.test.ts` / `*.test.tsx` colocated with source
 - Shadow DOM testing: query via `el.shadowRoot.querySelector()`
 - jsdom lacks `adoptedStyleSheets` — polyfilled in test-setup files
-- The standard element imports `@ornery/ui-grid-core/typescript`. Only direct core consumers can opt into the separate bridge. The standalone package verifies its own compiled assets against `vendor/manifest.json`. See `docs/wasm.md` for the two contracts.
+- The standard element uses `@ornery/ui-grid-core/typescript` by default. Its legacy registration helper explicitly opts it into the separate core bridge; unrelated core registrations do not switch it. The standalone package verifies its own compiled assets against `vendor/manifest.json`. See `docs/wasm.md` for the two contracts.
 
 ## Do NOT
 

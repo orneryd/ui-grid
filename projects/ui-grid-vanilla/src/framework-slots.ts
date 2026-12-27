@@ -35,7 +35,7 @@ import {
   type GridRecord,
   type GridRow,
   type GroupItem,
-} from '@ornery/ui-grid-core/typescript';
+} from './compat-core';
 
 /** Which slot kinds the element should render as `<slot>` placeholders. */
 export interface FrameworkRenderedSlotsConfig {

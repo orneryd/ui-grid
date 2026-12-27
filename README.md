@@ -87,7 +87,7 @@ npm install @ornery/ui-grid
 
 ### Choosing a renderer
 
-The standard `<ui-grid-element>` uses the TypeScript pipeline. Its mount helper accepts a target, options and an optional tag name. Remove any third-argument engine module or `undefined` placeholder when migrating. For a Rust-rendered grid, install the [standalone web component](docs/wasm.md) and send scalar updates to `<ui-grid-wasm>`.
+The standard `<ui-grid-element>` uses the TypeScript pipeline by default. Its mount helper accepts a target, options and an optional tag name; existing callers can still pass their legacy WASM module and custom tag. For the independently Rust-rendered grid, install the [standalone web component](docs/wasm.md) and send scalar updates to `<ui-grid-wasm>`.
 
 ### Angular Component
 

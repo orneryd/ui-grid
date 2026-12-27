@@ -13,7 +13,7 @@ Click an Open status, filter Destination by Phoenix and resize Units. Select a f
 | Application | Package | Rendering and loading |
 | --- | --- | --- |
 | Standalone HTML with scalar updates | `@ornery/ui-grid-vanilla-wasm` | `<ui-grid-wasm>` registers after the bundled renderer loads. A failed load rejects and can be retried. |
-| Existing GridOptions and framework templates | [Standard vanilla component](web-component.md) or an adapter | `<ui-grid-element>` uses the TypeScript pipeline and renderer. [Migrate the mount helper](web-component.md#migrating-the-mount-helper). |
+| Existing GridOptions and framework templates | [Standard vanilla component](web-component.md) or an adapter | `<ui-grid-element>` uses the TypeScript pipeline and renderer by default. [Existing legacy bridge opt-ins](web-component.md#mount-helper-compatibility) remain supported. |
 
 The tags can share a page. Registration of one leaves the other alone. The standalone grid supports native slots and CSV. Use the standard grid for framework portals, callback-based options, asynchronous row saves, managed data sources, file pickers and PDF or Excel export.
 

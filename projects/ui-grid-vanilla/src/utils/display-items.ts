@@ -1,4 +1,4 @@
-import type { DisplayItem, GridRow, GroupItem } from '@ornery/ui-grid-core/typescript';
+import type { DisplayItem, GridRow, GroupItem } from '../compat-core';
 
 /** Narrow a DisplayItem to a GroupItem. The grid pipeline's DisplayItem
  * union already guarantees the `kind === 'group'` case; this helper keeps

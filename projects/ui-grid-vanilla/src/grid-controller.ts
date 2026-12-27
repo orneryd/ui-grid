@@ -137,7 +137,7 @@ import {
   type GroupItem,
   type SortState,
   type UiGridApi,
-} from '@ornery/ui-grid-core/typescript';
+} from './compat-core';
 
 /**
  * Complete grid save state — an alias of the public `GridSavedState` so the

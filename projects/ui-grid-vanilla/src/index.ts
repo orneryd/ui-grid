@@ -1,3 +1,4 @@
+import { registerLegacyCore, type UiGridRustWebModule } from './compat-core';
 import type { GridOptions } from '@ornery/ui-grid-core/typescript';
 
 import {
@@ -30,15 +31,32 @@ export {
 export { UIGridTemplate } from './components/grid-template';
 export type { GridOptions, UiGridApi } from '@ornery/ui-grid-core/typescript';
 
+export type { UiGridRustWebModule } from './compat-core';
+
+/** Initialize and register the optional legacy core bridge. */
+export async function registerVanillaUiGridRustModule(
+  module: UiGridRustWebModule,
+  input?: unknown,
+): Promise<void> {
+  await registerLegacyCore(module, input);
+}
+
 export { defineStandaloneUiGridElement as defineUiGridElement };
 
 export async function mountVanillaUiGrid(
   target: Element,
   options: GridOptions,
-  ...tag: [tagName?: string] | [unused: undefined, tagName: string]
+  moduleOrTag?: UiGridRustWebModule | string,
+  legacyTagName?: string,
 ): Promise<VanillaUiGridElement> {
-  // Older callers passed an empty third argument to customize the tag.
-  const tagName = tag[0] ?? tag[1] ?? 'ui-grid-element';
+  if (moduleOrTag && typeof moduleOrTag !== 'string') {
+    try {
+      await registerVanillaUiGridRustModule(moduleOrTag);
+    } catch {
+      // The existing mount API falls back to TypeScript when initialization fails.
+    }
+  }
+  const tagName = typeof moduleOrTag === 'string' ? moduleOrTag : legacyTagName ?? 'ui-grid-element';
   await defineStandaloneUiGridElement(tagName);
 
   const grid = document.createElement(tagName) as VanillaUiGridElement;
