@@ -22,6 +22,7 @@ if (parity)
   assets.set('/vanilla.js', await readFile('../ui-grid-vanilla/dist/browser/ui-grid-element.js'));
 const engines = { Chrome: chromium, Firefox: firefox, WebKit: webkit };
 const versions = [];
+const methodCases = new Map();
 let failures = 0;
 for (const [name, engine] of Object.entries(engines)) {
   const browser = await engine.launch(name === 'Chrome' ? { channel: 'chrome' } : {});
@@ -100,13 +101,22 @@ for (const [name, engine] of Object.entries(engines)) {
                     ...options,
                     ...extra,
                     onRegisterApi: (api) => {
-                      window.surface = Object.keys(api);
-                      window.api = new Proxy(api, {
-                        get(target, key) {
-                          if (typeof key === 'string' && surface.includes(key)) touched.add(key);
-                          return target[key];
-                        },
-                      });
+                      window.surface = [];
+                      window.api = {};
+                      // Track calls through the public API separately from
+                      // subscriptions and the controller's own event emitters.
+                      for (const [name, group] of Object.entries(api)) {
+                        const tracked = (window.api[name] = { ...group });
+                        for (const [key, method] of Object.entries(group)) {
+                          if (typeof method !== 'function') continue;
+                          const id = name + '.' + key;
+                          surface.push(id);
+                          tracked[key] = (...args) => {
+                            touched.add(id);
+                            return method.apply(group, args);
+                          };
+                        }
+                      }
                     },
                   };
                 };
@@ -138,7 +148,15 @@ for (const [name, engine] of Object.entries(engines)) {
         if (item.renderer === 'Vanilla') {
           for (const key of await page.evaluate(() => surface)) available.add(key);
         }
-        if (!item.fresh) for (const key of await page.evaluate(() => [...touched])) used.add(key);
+        if (!item.fresh) {
+          for (const key of await page.evaluate(() => [...touched])) {
+            used.add(key);
+            if (item.renderer === 'Vanilla') {
+              if (!methodCases.has(key)) methodCases.set(key, new Set());
+              methodCases.get(key).add(item.test);
+            }
+          }
+        }
         item.results.push('Pass');
         passed++;
       } catch (error) {
@@ -156,9 +174,10 @@ for (const [name, engine] of Object.entries(engines)) {
     }
     const missing = [...available].filter((key) => !used.has(key));
     if (missing.length) {
-      console.error(name, 'API groups missing browser exercise', missing);
+      console.error(name, 'API calls missing browser exercise', missing);
       failures++;
     }
+    if (parity) console.log(name, used.size + '/' + available.size, 'vanilla methods called');
     console.log(name, passed + '/' + scenarios.length);
   } finally {
     await browser.close();
@@ -184,6 +203,20 @@ if (!failures && process.argv.includes('--write')) {
     ),
     '',
   ];
+  if (parity) {
+    doc.push(
+      '## Direct vanilla method calls',
+      '',
+      'Each engine must call every registered method. The index lists scenarios that made each call across the run. Event subscriptions and emitters have separate tests. Paired comparisons appear above.',
+      '',
+      '| Public method | Reference scenarios |',
+      '|---|---|',
+      ...[...methodCases.keys()]
+        .sort()
+        .map((key) => '| `' + key + '` | ' + [...methodCases.get(key)].join(' · ') + ' |'),
+      '',
+    );
+  }
   await writeFile(
     '../../openspec/changes/wasm-dom/' + (parity ? 'parity' : 'browser') + '-matrix.md',
     doc.join('\n'),

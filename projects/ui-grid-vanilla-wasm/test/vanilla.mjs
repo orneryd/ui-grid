@@ -29,6 +29,8 @@ test('Programmatic focus and navigation event', (p) =>
       focus.row.id === 'r3' && focus.col.name === 'score' && events.includes('r3'),
       'focus event',
     );
+    check(api.cellNav.getCurrentSelection()[0].row.id === 'r3', 'selection history');
+    check(api.cellNav.rowColSelectIndex(focus) === 0, 'focused index');
     await api.cellNav.scrollToFocus(null, null);
     check(!api.cellNav.getFocusedCell(), 'reset');
   }));
@@ -198,6 +200,7 @@ test(
   'Filtered tree ancestors, transient expansion and collapse event',
   (p) =>
     p.evaluate(() => {
+      api.treeBase.on.rowExpanded((row) => events.push('expand ' + row.id));
       api.treeBase.on.rowCollapsed((row) => events.push(row.id));
       api.core.setFilter('name', 'Needle');
       check(
@@ -212,6 +215,16 @@ test(
         api.treeView.getTreeView().p && api.treeBase.getRowChildren('p')[0].id === 'c',
         'children',
       );
+      check(events.includes('expand p'), 'expand event');
+      const expanded = api.treeView.getTreeView();
+      api.treeBase.collapseAllRows();
+      check(api.core.getVisibleRows().length === 1, 'collapse all');
+      api.treeBase.expandAllRows();
+      check(api.core.getVisibleRows().length === 2, 'expand all');
+      api.treeBase.toggleRowTreeState('p');
+      check(api.core.getVisibleRows().length === 1, 'toggle parent');
+      api.treeView.setTreeView(expanded);
+      check(api.treeBase.getRowChildren('p')[0]?.id === 'c', 'restore tree');
     }),
   3,
   {
@@ -251,6 +264,8 @@ test(
       );
       pg.previousPage();
       check(pg.getPage() === 2, 'previous');
+      pg.setPageSize(5);
+      check(pg.getTotalPages() === 5, 'resize page');
     }),
   23,
   { enablePagination: true, paginationPageSize: 10 },
@@ -319,6 +334,11 @@ test(
     p.evaluate(() => {
       api.selection.selectRow(data[1]);
       api.exporter.setOptions({ csvColumnSeparator: ';', suppressColumns: ['team'] });
+      check(api.exporter.getOptions().csvColumnSeparator === ';', 'separator override');
+      check(
+        api.exporter.getMenuItems().some((item) => item.shown()),
+        'visible export menu',
+      );
       const csv = api.exporter.buildCsv('selected');
       check(csv.includes('Beta;2') && !csv.includes('Alpha') && !csv.includes('West'), csv);
     }),
@@ -330,6 +350,11 @@ test('PDF table and Excel typed sheet builders', (p) =>
     const table = api.exporter.buildPdfDocDefinition('visible', 'visible').content[0].table;
     check(table.headerRows === 1 && table.body.length === 4, 'pdf');
     const sheet = api.exporter.buildExcelSheetData('visible', 'visible');
+    check(
+      JSON.stringify(api.exporter.pdfExport().content[0].table) === JSON.stringify(table),
+      'pdf output',
+    );
+    check(JSON.stringify(api.exporter.excelExport()) === JSON.stringify(sheet), 'excel output');
     check(sheet[0][0].value === 'NAME' && sheet[1][1].value === 12, 'excel');
   }));
 test('CSV and JSON importer callbacks', async (p) => {
@@ -338,6 +363,7 @@ test('CSV and JSON importer callbacks', async (p) => {
   );
   await settle(p);
   await p.evaluate(() => {
+    check(api.importer.getMenuItems()[0].shown(), 'import menu');
     api.importer.importText('NAME,TEAM\n"Smith, Ann",East', 'csv');
     api.importer.importText('[{"name":"Joe"}]', 'json');
     check(
@@ -382,6 +408,7 @@ test(
       );
       api.rowEdit.setRowsDirty(data.slice(0, 2));
       check(api.rowEdit.getDirtyRows().length === 2, 'dirty');
+      check(api.rowEdit.getMenuItems()[0].shown(), 'save menu');
       await api.rowEdit.flushDirtyRows();
       check(
         api.rowEdit
@@ -402,6 +429,9 @@ test(
 test('Locale selection and translation', (p) =>
   p.evaluate(() => {
     const initial = api.i18n.getCurrentLang();
+    api.i18n.add('fr', { paginationPrevious: 'Précédente test' });
+    check(api.i18n.getSupportedLanguages().includes('fr'), 'supported language');
+    check(api.i18n.get('fr').paginationPrevious === 'Précédente test', 'custom translation');
     api.i18n.on.languageChanged((lang) => events.push(lang));
     api.i18n.setCurrentLang('fr');
     check(
@@ -645,3 +675,187 @@ test('Vanilla cell template and data binding refresh', async (p) => {
     () => q('.body-cell[data-row=r1][data-column=name] strong')?.textContent === 'Rebound',
   );
 });
+
+test(
+  'Refresh aliases preserve column order and clear grouping',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.on.columnOrderChanged((order) => events.push(order.join()));
+      api.core.moveColumn(1, 0);
+      api.core.groupByColumn('team');
+    });
+    await p.waitForFunction(() => q('ui-grid-group-row'));
+    await p.evaluate(() => {
+      check(events.includes('score,name,team'), JSON.stringify(events));
+      api.core.clearGrouping();
+      api.core.refreshRows();
+      api.core.queueRefresh();
+      api.core.queueGridRefresh();
+    });
+    await p.waitForFunction(() => !q('ui-grid-group-row') && all('.ui-grid-data-row').length === 3);
+    assert.equal(await p.locator('.header-label').first().innerText(), 'SCORE');
+  },
+  3,
+  { enableGrouping: true, enableColumnMoving: true },
+);
+
+test(
+  'Expand and collapse all detail rows',
+  async (p) => {
+    await p.evaluate(() => {
+      api.expandable.expandAllRows();
+    });
+    await p.waitForFunction(() => all('.expandable-row').length === 3);
+    await p.evaluate(() => api.expandable.toggleAllRows());
+    await p.waitForFunction(() => !q('.expandable-row'));
+    await p.evaluate(() => api.expandable.toggleAllRows());
+    await p.waitForFunction(() => all('.expandable-row').length === 3);
+  },
+  3,
+  { enableExpandable: true, expandableRowHeight: 60 },
+);
+
+test(
+  'Selection commands, range and checkbox state',
+  (p) =>
+    p.evaluate(() => {
+      const s = api.selection;
+      s.on.rowSelectionChanged((row) => events.push(row.id));
+      s.setModifierKeysToMultiSelect(false);
+      s.toggleRowSelection(data[0]);
+      check(events.includes('r1') && s.getUnSelectedRows().length === 2, 'toggle');
+      s.shiftSelectRow(data[2]);
+      check(s.getSelectAllState() && s.getSelectedCount() === 3, 'range');
+      s.unSelectRow(data[1]);
+      check(!s.getSelectAllState() && s.getUnSelectedRows()[0].id === 'r2', 'remove one');
+    }),
+  3,
+  selection,
+);
+
+test(
+  'Reset and rearm infinite scrolling after data removal',
+  async (p) => {
+    await p.evaluate(() => {
+      api.infiniteScroll.on.needLoadMoreData(() => events.push('down'));
+      api.infiniteScroll.setScrollDirections(false, false);
+      q('.grid-body-viewport').scrollTop = 1200;
+    });
+    await settle(p);
+    await p.evaluate(() => {
+      const s = api.infiniteScroll;
+      s.saveScrollPercentage();
+      s.dataRemovedTop(false, false);
+      s.dataRemovedBottom(false, false);
+    });
+    await settle(p);
+    await p.evaluate(() => {
+      check(q('.grid-body-viewport').scrollTop === 1200, 'position after refresh');
+      api.infiniteScroll.resetScroll(false, true);
+      check(q('.grid-body-viewport').scrollTop === 0, 'reset to top');
+    });
+    await settle(p);
+    await p.evaluate(() => {
+      check(events.length === 0, 'spurious load');
+      q('.grid-body-viewport').scrollTop = 9000;
+    });
+    await p.waitForFunction(() => events.join() === 'down');
+  },
+  100,
+  { ...virtual, infiniteScrollDown: true },
+);
+
+test('File object import and core CSV download', async (p) => {
+  await p.evaluate(() =>
+    mount({ enableImporter: true, importerDataAddCallback: (rows) => events.push(rows) }),
+  );
+  await settle(p);
+  await p.evaluate(async () => {
+    await api.importer.importThisFile(
+      new File(['NAME,TEAM\nDirect,East'], 'direct.csv', { type: 'text/csv' }),
+    );
+    check(events[0][0].name === 'Direct', 'file import');
+  });
+  const [file] = await Promise.all([
+    p.waitForEvent('download'),
+    p.evaluate(() => api.core.exportCsv()),
+  ]);
+  assert.match(file.suggestedFilename(), /\.csv$/);
+  await file.delete();
+});
+
+test('Event channels deliver the original payload once and release their subscribers', (p) =>
+  p.evaluate(() => {
+    const rows = api.core.getVisibleRows();
+    const row = rows[0],
+      col = grid.options.columnDefs[0];
+    const position = { row, col };
+    const key = new KeyboardEvent('keydown', { key: 'Enter' });
+    const payload = {
+      core: {
+        renderingComplete: [api],
+        filterChanged: [{ name: 'Alpha' }],
+        rowsVisibleChanged: [rows],
+        rowsRendered: [rows],
+        scrollBegin: [],
+        scrollEnd: [],
+        canvasHeightChanged: [20, 40],
+        gridDimensionChanged: [20, 100, 40, 200],
+        sortChanged: ['name', 'asc'],
+        groupingChanged: [['team']],
+        columnOrderChanged: [['name', 'team', 'score']],
+        columnSizeChanged: ['score', '200px'],
+        benchmarkComplete: [api.core.benchmark(1)],
+      },
+      pagination: { paginationChanged: [2, 10] },
+      expandable: { rowExpandedStateChanged: [row, true] },
+      treeBase: { rowExpanded: [row], rowCollapsed: [row] },
+      pinning: { columnPinned: ['name', 'left'] },
+      infiniteScroll: { needLoadMoreData: [], needLoadMoreDataTop: [] },
+      edit: {
+        beginCellEdit: [data[0], col, key],
+        afterCellEdit: [data[0], col, 'New', 'Alpha'],
+        cancelCellEdit: [data[0], col],
+      },
+      selection: {
+        rowSelectionChanged: [row, key],
+        rowSelectionChangedBatch: [rows, key],
+        rowFocusChanged: [row, key],
+      },
+      cellNav: {
+        navigate: [position, null],
+        viewPortKeyDown: [key, position],
+        viewPortKeyPress: [new KeyboardEvent('keypress'), position],
+      },
+      validate: { validationFailed: [data[0], col, '', 'Alpha'] },
+      rowEdit: { saveRow: [data[0]] },
+    };
+    const releases = [];
+    const seen = [];
+    const channels = [];
+    for (const [name, group] of Object.entries(api)) {
+      for (const [event, subscribe] of Object.entries(group.on ?? {})) {
+        const id = name + '.' + event;
+        releases.push(subscribe((...args) => seen.push({ id, args })));
+        if (id === 'i18n.languageChanged') continue;
+        const args = payload[name]?.[event];
+        check(args && group.raise[event], id + ' has no fixture');
+        channels.push({ id, args, raise: group.raise[event] });
+      }
+    }
+    for (const { id, args, raise } of channels) {
+      raise(...args);
+      const event = seen.pop();
+      check(
+        !seen.length &&
+          event?.id === id &&
+          args.length === event.args.length &&
+          args.every((arg, i) => event.args[i] === arg),
+        id,
+      );
+    }
+    for (const release of releases) release();
+    for (const { args, raise } of channels) raise(...args);
+    api.i18n.setCurrentLang('fr');
+    check(!seen.length, 'listener retained');
+  }));
