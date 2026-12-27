@@ -743,21 +743,17 @@ test(
   { edit: true },
 );
 
-// An orthogonal array over seven switches covers every pair of settings.
-// The same actions run in every case so the expected order is independent of
-// either implementation. Projected names stay browser-owned during updates.
-for (let i = 0; i < 8; i++) {
-  const a = !!(i & 1),
-    b = !!(i & 2),
-    c = !!(i & 4);
+// Each bit switches one feature independently. Assert an expected order
+// independently of either implementation, including with projected cells.
+for (let i = 0; i < 128; i++) {
   const options = {
-    template: a,
-    detail: b,
-    selection: c,
-    filter: a !== b,
-    page: a !== c ? 3 : 0,
-    group: b !== c,
-    edit: (a !== b) !== c,
+    template: !!(i & 1),
+    detail: !!(i & 2),
+    selection: !!(i & 4),
+    filter: !!(i & 8),
+    page: i & 16 ? 3 : 0,
+    group: !!(i & 32),
+    edit: !!(i & 64),
   };
   test(
     'Sorted combination ' +
@@ -920,4 +916,52 @@ test(
     await visual(p, 'French controls');
   },
   { page: 3, filter: true },
+);
+
+test(
+  'Drag selection and reversal on sorted and filtered rows',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.setFilter('team', 'East');
+      w.filter('filter', '', 'team', 'East');
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+    });
+    const order = ['r5', 'r1', 'r3'];
+    await compare(p, order);
+    for (const path of [
+      [0, 1, 2, 1],
+      [2, 1, 0],
+    ]) {
+      for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+        const rows = p.locator(host + ' .ui-grid-data-row');
+        const move = async (n) => {
+          const box = await rows.nth(n).locator('.body-cell').first().boundingBox();
+          await p.mouse.move(box.x + 95, box.y + box.height / 2);
+        };
+        await move(path[0]);
+        await p.mouse.down();
+        try {
+          for (const index of path.slice(1)) {
+            await move(index);
+            await settle(p);
+          }
+        } finally {
+          await p.mouse.up();
+        }
+      }
+      await compare(p, order);
+      assert.deepEqual(
+        await p.evaluate(() =>
+          snapshot(v)
+            .filter((r) => r[0][3])
+            .map((r) => r[0][0]),
+        ),
+        path[0] ? [] : order,
+      );
+      assert.equal(await p.evaluate(() => getSelection().toString()), '');
+      await visual(p, path[0] ? 'drag deselect' : 'drag select');
+    }
+  },
+  { selection: true, filter: true },
 );

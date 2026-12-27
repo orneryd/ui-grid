@@ -2,6 +2,7 @@
 import { ContextBinding } from '@ornery/web-components';
 import { CellTemplates } from './wasm-cell-templates';
 import { bindHeaders } from './wasm-header';
+import { bindSelection } from './wasm-selection';
 import { Frame } from './wasm-frame';
 
 declare const __GRID_CSS__: string;
@@ -85,6 +86,10 @@ export function defineWasmGrid(
       this.template('template', '', field, on),
     );
     private readonly dom = new Frame();
+    private readonly stopPainting = bindSelection(this.root, (key, column, start) => {
+      this.row('paint', key, column, start);
+      this.notify('paint', key, column, start);
+    });
     private frame: number | undefined;
     private viewport?: HTMLElement;
     private observer?: ResizeObserver;
@@ -393,6 +398,7 @@ export function defineWasmGrid(
     }
 
     disconnectedCallback(): void {
+      this.stopPainting();
       this.cancelResize();
       this.templates.disconnect();
       this.observer?.disconnect();
@@ -431,7 +437,10 @@ export function defineWasmGrid(
           throw new TypeError('Operation, row and column must be strings');
         scalar(value);
         this.engine[part](operation, row, column, value);
-        if (operation === 'clear') this.templates.clear();
+        if (operation === 'clear') {
+          this.stopPainting();
+          this.templates.clear();
+        }
         this.schedule();
       };
     }
