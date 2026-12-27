@@ -513,7 +513,7 @@ export function patchBodyRegion(
     const item = itemsToRender[i]!;
     if (!isRowItem(item)) continue;
     el.lastRowStateFingerprints.set(item.row.id, {
-      fingerprint: buildRowFingerprint(item.row, startIndex + i, snapshot.visibleColumns),
+      fingerprint: buildRowFingerprint(el, item.row, startIndex + i, snapshot.visibleColumns),
       entity: item.row.entity,
     });
   }
@@ -666,7 +666,7 @@ export function patchExistingRows(
     // This is the hot path for selection / focus / expand toggles, where
     // most rows are visually unchanged but still walk the entire columns
     // loop in the previous implementation.
-    const rowFingerprint = buildRowFingerprint(row, displayIndex, columns);
+    const rowFingerprint = buildRowFingerprint(el, row, displayIndex, columns);
     const lastEntry = el.lastRowStateFingerprints.get(row.id);
     const editingTouchesRow =
       (editingCellKey !== null && editingCellKey.startsWith(`${row.id} `)) ||
@@ -732,6 +732,7 @@ export function patchExistingRows(
  * reference is unchanged.
  */
 function buildRowFingerprint(
+  el: UiGridStandaloneElement,
   row: GridRow,
   displayIndex: number,
   visibleColumns: readonly GridColumnDef[],
@@ -745,13 +746,17 @@ function buildRowFingerprint(
   if (row.isSaving) flags |= 16;
   if (row.isError) flags |= 32;
   if (row.visible) flags |= 64;
-  // Per-column validity bitmap. The validate module flags cells via
-  // `$$invalid<col>` keys on the entity; without sampling them here a
-  // selection-only refresh would skip cells whose validity just flipped.
+  // Include the localized title only for invalid cells. Changing from a
+  // required error to a length error does not flip the validity bit.
   let invalidBits = '';
   const entity = row.entity as Record<string, unknown>;
   for (const col of visibleColumns) {
-    invalidBits += entity[`$$invalid${col.name}`] ? '1' : '0';
+    if (!entity[`$$invalid${col.name}`]) {
+      invalidBits += '0';
+      continue;
+    }
+    const title = el.controller?.gridApi.validate.getTitleFormattedErrors(row.entity, col) ?? '';
+    invalidBits += `1${title.length}:${title}`;
   }
   return `${displayIndex}|${flags}|${row.treeLevel}|${row.height}|${row.expandedRowHeight}|${invalidBits}`;
 }
@@ -865,6 +870,11 @@ export function patchBodyCell(
   setAttr(cell, 'data-pinned-right-first', String(isPinnedRightFirst));
   setAttr(cell, 'data-focused', String(isFocused));
   setAttr(cell, 'data-editing', String(editing));
+  if (isCellInvalid) {
+    setAttr(cell, 'title', controller.gridApi.validate.getTitleFormattedErrors(row.entity, column));
+  } else if (cell.hasAttribute('title')) {
+    cell.removeAttribute('title');
+  }
   setAttr(cell, 'data-sticky-style', stickyStyle);
 
   const cellShell = cell.querySelector<HTMLElement>(':scope > .cell-shell');

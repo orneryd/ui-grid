@@ -1054,10 +1054,13 @@ export class UiGridStandaloneElement extends HTMLElement {
 
     this.measuringDetailRows = true;
     try {
-      const configured = this.detailRowHeight();
+      // The layout already indexed expandable items. Scrolling a flat grid
+      // must not walk every record to discover that none need measuring.
+      const { expandedIndices, detailRowHeight: configured } = this.displayLayoutFor(snapshot);
+      if (!expandedIndices.length && !this.measuredDetailHeights.size) return false;
       const expandedIds = new Set<string>();
-      for (const item of snapshot.pipeline.displayItems) {
-        const rowId = displayItemRowId(item);
+      for (const index of expandedIndices) {
+        const rowId = displayItemRowId(snapshot.pipeline.displayItems[index]!);
         if (rowId !== null) expandedIds.add(rowId);
       }
 
