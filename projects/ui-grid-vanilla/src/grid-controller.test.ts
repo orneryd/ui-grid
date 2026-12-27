@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SORT_DIRECTIONS, clearRustWasmGridEngine } from '@ornery/ui-grid-core';
+import { SORT_DIRECTIONS } from '@ornery/ui-grid-core/typescript';
 
 import {
   createVanillaGridController,
@@ -112,7 +112,6 @@ describe('vanilla grid controller public behaviour', () => {
     for (const controller of controllers.splice(0)) {
       controller.dispose();
     }
-    clearRustWasmGridEngine();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

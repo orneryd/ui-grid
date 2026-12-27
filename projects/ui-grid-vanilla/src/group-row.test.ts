@@ -44,7 +44,6 @@ describe('group row', () => {
           api = registered as UiGridApi;
         },
       },
-      undefined,
       'ui-grid-element-group-row-test',
     );
     await waitFor(() => api);

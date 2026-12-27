@@ -149,28 +149,9 @@ const grid = await mountVanillaUiGrid(document.getElementById('app'), {
 });
 ```
 
-### Optional engine for the standard grid
+### Migrating the mount helper
 
-To use the optional WASM computation engine with `<ui-grid-element>`, install the compiled module and pass it to the standard mount helper.
-
-```bash
-npm install @ornery/ui-grid-wasm
-```
-
-```typescript
-import { mountVanillaUiGrid } from '@ornery/ui-grid-vanilla';
-import * as wasmModule from '@ornery/ui-grid-wasm';
-
-const grid = await mountVanillaUiGrid(
-  document.getElementById('app'),
-  { id: 'wasm-grid', data: myData, columnDefs: myColumns },
-  wasmModule,
-);
-```
-
-To load it through your bundler instead of passing a module, call `enableUiGridWasmEngine()` from `@ornery/ui-grid-core/wasm` once at startup.
-
-The standard element loads WASM on request. Without a module, an `enableUiGridWasmEngine()` call or a configured WASM asset base, the grid never loads WASM and your bundle doesn't include it. If WASM initialization fails, the grid falls back to the JavaScript engine.
+Use `mountVanillaUiGrid(target, options, tagName?)`. The optional third argument now names the custom element. Remove the previous module argument and `registerVanillaUiGridRustModule` calls. This element uses the TypeScript pipeline even when another library registers an engine with core. The [standalone WASM grid](wasm.md) has its own tag and scalar API.
 
 ### Slot Templates
 
@@ -312,4 +293,4 @@ grid.options = {
 };
 ```
 
-See [orneryd/ui-grid](https://github.com/orneryd/ui-grid) for Rust implementation and native adapter documentation.
+See [orneryd/uiGrid](https://github.com/orneryd/uiGrid) for Rust implementation and native adapter documentation.

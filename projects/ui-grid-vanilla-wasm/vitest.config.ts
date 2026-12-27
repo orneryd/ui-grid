@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
+  define: { __GRID_CSS__: JSON.stringify('.body-cell { display: grid }') },
   test: {
     coverage: {
       include: ['src/**/*.ts'],

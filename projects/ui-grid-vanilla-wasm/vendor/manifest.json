@@ -1,7 +1,7 @@
 {
-  "source": "https://github.com/orneryd/uiGrid/tree/33a00f68752434be8cf63846ae67dc0c0185a5d3/crates/ui-grid-dom",
+  "source": "https://github.com/orneryd/uiGrid/tree/d981fe7d8486858ec268523828e5becc9de8cb6c/crates/ui-grid-dom",
   "sha256": {
-    "renderer.wasm": "cc541208fe798514d980585a42418e2cd09b332eedc9060ae9637d7e9ffab8f4",
+    "renderer.wasm": "d684d0e533dbda518163ad76d5cbef0e73d75f1d5c76f06921a8af454375ce98",
     "ui_grid_dom.d.ts": "a8c24b4612cf58612f21e7378c21c6d75976634fc1312d21bdbb390939d0dad4",
     "ui_grid_dom.js": "0f5649c6ceb8244156759fb9fda496eee5b5ac2a0ef87a078dc15eb376c2f4c2"
   }

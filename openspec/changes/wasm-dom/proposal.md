@@ -6,7 +6,7 @@ Applications that only need the scalar web component should be able to install o
 
 ## What changes
 
-- Ship `@ornery/ui-grid-vanilla-wasm` and register `<ui-grid-wasm>` independently. Keep the existing package entry points, dependencies, element names and renderer unchanged.
+- Ship `@ornery/ui-grid-vanilla-wasm` and register `<ui-grid-wasm>` independently. Remove the experimental vanilla mount option. Route the standard element to the TypeScript entry of core.
 - Bundle the browser host with the generated bindings and serve one adjacent binary. Pin the renderer from `orneryd/uiGrid` by revision and checksum. Keep Rust builds and crate publishing in that repository.
 - Document scalar updates, projection and behavior differences. Test the published shape, asset loading, browser interactions and virtualized navigation.
 - Include this package in release metadata and publish it with its own npm job.

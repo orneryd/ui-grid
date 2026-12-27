@@ -1,7 +1,11 @@
 /// <reference path="./ornery-bindings.d.ts" />
 import { ContextBinding } from '@ornery/web-components';
 import { CellTemplates } from './wasm-cell-templates';
+import { bindHeaders } from './wasm-header';
 import { Frame } from './wasm-frame';
+
+declare const __GRID_CSS__: string;
+let sheet: CSSStyleSheet | undefined;
 
 export type Scalar = string | number | boolean | null;
 const parts = ['header', 'row', 'cell', 'editor', 'filter', 'group', 'pager', 'template'] as const;
@@ -17,9 +21,12 @@ export interface DomGrid extends Record<Part, Sink> {
 
 const bindings = {
   'data-locale': ['locale', 'en-US'],
-  'data-title': ['title', 'UI Grid'],
+  'data-title': ['title', 'Data grid'],
   'data-pagesize': ['pageSize', 0],
+  'data-moving': ['moving', false],
+  'data-pinning': ['pinning', false],
   'data-editable': ['editable', false],
+  'data-grouping': ['grouping', true],
   'data-filtering': ['filtering', true],
   'data-virtual': ['virtual', true],
   'data-detailheight': ['detailHeight', 150],
@@ -88,9 +95,35 @@ export function defineWasmGrid(
 
     constructor() {
       super();
+      if (typeof __GRID_CSS__ === 'string') {
+        if (!sheet) {
+          sheet = new CSSStyleSheet();
+          sheet.replaceSync(__GRID_CSS__);
+        }
+        this.root.adoptedStyleSheets = [sheet];
+      }
+      bindHeaders(this.root, (op, field, value) => {
+        this.header(op, '', field, value);
+        this.flush();
+        this.notify(op, '', field, value);
+      });
       for (const event of ['input', 'change', 'click'])
         this.root.addEventListener(event, this.forward);
       this.root.addEventListener('keydown', this.keydown);
+      this.root.addEventListener('focusout', (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.dataset['action'] !== 'edit') return;
+        // Native change fires before focusout for modified values. An unchanged
+        // editor still has to release its slot when the user leaves the cell.
+        if (input.value === input.defaultValue && !this.disposed) {
+          this.editor(
+            'cancelEdit',
+            input.closest<HTMLElement>('[data-row]')!.dataset['row']!,
+            input.closest<HTMLElement>('[data-col]')!.dataset['col']!,
+            null,
+          );
+        }
+      });
       for (const type of [
         'pointerdown',
         'pointermove',
@@ -106,12 +139,16 @@ export function defineWasmGrid(
           const view = this.viewport;
           if (!view || !(event.target instanceof HTMLElement)) return;
           if (event.target === view) {
-            const headings = view.previousElementSibling;
-            if (headings && headings.scrollLeft !== view.scrollLeft)
-              headings.scrollLeft = view.scrollLeft;
+            for (
+              let strip = view.previousElementSibling;
+              strip;
+              strip = strip.previousElementSibling
+            ) {
+              if (strip.scrollLeft !== view.scrollLeft) strip.scrollLeft = view.scrollLeft;
+            }
             this.schedule();
           } else if (
-            event.target === view.previousElementSibling &&
+            event.target.matches('.headings, .grid-filter-strip') &&
             view.scrollLeft !== event.target.scrollLeft
           ) {
             view.scrollLeft = event.target.scrollLeft;
@@ -171,13 +208,32 @@ export function defineWasmGrid(
       } else this.cancelResize();
     };
 
+    private beginEdit(cell: HTMLElement): HTMLInputElement {
+      this.editor(
+        'beginEdit',
+        cell.closest<HTMLElement>('[data-row]')!.dataset['row']!,
+        cell.dataset['col']!,
+        null,
+      );
+      this.flush();
+      const input = cell.querySelector<HTMLInputElement>('input[data-action=edit]')!;
+      input.focus();
+      input.select();
+      return input;
+    }
+
     private readonly fit = (event: Event): void => {
       const handle = event.target;
-      if (!(handle instanceof HTMLElement) || !handle.matches('.resizer')) return;
+      if (!(handle instanceof HTMLElement) || event.defaultPrevented) return;
+      const cell = handle.closest<HTMLElement>('.body-cell.is-editable');
+      if (cell && !handle.closest('button')) return void this.beginEdit(cell);
+      if (!handle.matches('.resizer')) return;
       const header = handle.closest<HTMLElement>('[data-col]')!;
       const column = header.dataset['col']!;
       const range = document.createRange();
-      range.selectNodeContents(header.querySelector('[data-action=sort]')!);
+      range.selectNodeContents(
+        header.querySelector('.header-label') ?? header.querySelector('[data-action=sort]')!,
+      );
       this.header('fit', '', column, range.getBoundingClientRect().width);
       for (const cell of this.root.querySelectorAll<HTMLElement>('ui-grid-wasm-cell')) {
         if (cell.dataset['col'] !== column) continue;
@@ -203,6 +259,12 @@ export function defineWasmGrid(
         return;
       }
       const modified = event.ctrlKey || event.metaKey;
+      if (modified && event.key.toLowerCase() === 'a' && target.matches('.body-cell')) {
+        event.preventDefault();
+        this.row('selectAll', '', '', true);
+        this.notify('selectAll', '', '', true);
+        return;
+      }
       if (modified && !['Home', 'End'].includes(event.key)) return;
       if (
         target.matches('.resizer') &&
@@ -219,6 +281,28 @@ export function defineWasmGrid(
       const column = cell?.dataset['col'];
       if (!cell || !key || !column) return;
       const editor = cell.querySelector<HTMLInputElement>('input[data-action=edit]');
+      if (
+        target === editor &&
+        cell.matches('.cell-editing') &&
+        ['Enter', 'Tab'].includes(event.key)
+      ) {
+        event.preventDefault();
+        cell.focus();
+        const direction =
+          event.key === 'Enter'
+            ? event.shiftKey
+              ? 'ArrowUp'
+              : 'ArrowDown'
+            : event.shiftKey
+              ? 'Shift+Tab'
+              : 'Tab';
+        this.cell('navigate', key, column, direction);
+        this.flush();
+        const next = this.root.querySelector<HTMLElement>('.cell-focused');
+        if (next !== cell && next?.matches('.is-editable')) this.beginEdit(next);
+        else next?.focus();
+        return;
+      }
       if (target === editor) {
         if (event.key === 'Escape' || event.key === 'Enter') {
           event.preventDefault();
@@ -229,7 +313,14 @@ export function defineWasmGrid(
         if (event.key !== 'Tab') return;
         cell.focus();
       } else if (target !== cell) return;
-      if (editor && ['Enter', 'F2'].includes(event.key)) {
+      if (cell.matches('.is-editable') && event.key.length === 1 && event.key !== ' ') {
+        event.preventDefault();
+        const input = this.beginEdit(cell);
+        input.value = event.key;
+      } else if (cell.matches('.is-editable') && ['Enter', 'F2'].includes(event.key)) {
+        event.preventDefault();
+        this.beginEdit(cell);
+      } else if (editor && ['Enter', 'F2'].includes(event.key)) {
         event.preventDefault();
         editor.select();
         editor.focus();
@@ -370,15 +461,28 @@ export function defineWasmGrid(
       const control = target.closest<HTMLElement>('[data-action]');
       const row = target.closest<HTMLElement>('[data-row]')?.dataset['row'];
       const column = target.closest<HTMLElement>('[data-col]')?.dataset['col'] ?? '';
-      const action = control?.dataset['action'] ?? (row !== undefined ? 'select' : undefined);
+      const select = event instanceof MouseEvent && event.shiftKey ? 'selectRange' : 'select';
+      const action = control?.dataset['action'] ?? (row !== undefined ? select : undefined);
       if (!action || (!control && target.closest('ui-grid-wasm-group'))) return;
-      const trigger = action === 'filter' ? 'input' : action === 'edit' ? 'change' : 'click';
+      if (control?.getAttribute('aria-disabled') === 'true') return;
+      const trigger =
+        action === 'filter'
+          ? 'input'
+          : action === 'edit' || action === 'pageSize'
+            ? 'change'
+            : 'click';
       if (event.type !== trigger) return;
-      const value = control instanceof HTMLInputElement ? control.value : null;
+      const value =
+        control instanceof HTMLSelectElement
+          ? Number(control.value)
+          : control instanceof HTMLInputElement
+            ? control.value
+            : null;
       const part = target.closest<HTMLElement>(
         'ui-grid-wasm-editor,ui-grid-wasm-filter,ui-grid-wasm-header,ui-grid-wasm-group,ui-grid-wasm-pager,ui-grid-wasm-cell,ui-grid-wasm-row',
       );
-      if (action === 'tree' || action === 'detail') this.row(action, row ?? '', column, value);
+      if (action === 'tree' || action === 'detail' || action === 'selectRange')
+        this.row(action, row ?? '', column, value);
       else if (part)
         (part as HTMLElement & { set(action: string, value: Scalar): void }).set(action, value);
       else this.set(action, row ?? '', column, value);

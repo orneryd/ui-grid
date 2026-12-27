@@ -186,6 +186,11 @@ export class UIGridPagination extends HTMLElement {
       const pageSizesKey = `${pageSizesAttr}|${pageSize}`;
       if (pageSizesKey !== this.lastPageSizesKey) {
         const pageSizes = JSON.parse(pageSizesAttr) as number[];
+        // Include the active size even when it falls outside the suggested choices.
+        if (pageSize > 0 && !pageSizes.includes(pageSize)) {
+          pageSizes.push(pageSize);
+          pageSizes.sort((a, b) => a - b);
+        }
         select.innerHTML = pageSizes
           .map((size) => `<option value="${size}" ${size === pageSize ? 'selected' : ''}>${size}</option>`)
           .join('');

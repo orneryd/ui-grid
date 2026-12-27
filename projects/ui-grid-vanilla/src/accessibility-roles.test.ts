@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { clearRustWasmGridEngine } from '@ornery/ui-grid-core';
 
 import {
   mountVanillaUiGrid,
@@ -77,7 +76,7 @@ async function mountGrid(options: GridOptions): Promise<{
   grid: VanillaUiGridElement;
   shadow: ShadowRoot;
 }> {
-  const grid = await mountVanillaUiGrid(document.getElementById('app')!, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(document.getElementById('app')!, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-column="name"]'));
   return { grid, shadow };
@@ -117,7 +116,6 @@ describe('grid accessibility roles', () => {
   });
 
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.innerHTML = '';
   });
 

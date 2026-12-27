@@ -24,7 +24,8 @@
 .grid-virtual-body > :not(.expandable-row) {
   box-sizing: border-box;
   height: var(--ui-grid-row-height);
-  overflow: hidden;
+  // Preserve the body viewport as the sticky container for pinned cells.
+  overflow: clip;
 }
 
 .grid-virtual-body > .expandable-row {

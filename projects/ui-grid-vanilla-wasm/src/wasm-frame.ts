@@ -53,7 +53,7 @@ export class Frame {
     const frame = root.firstElementChild;
     const next = split(html);
     const last = this.last;
-    const view = frame?.querySelector<HTMLElement>('.viewport');
+    const view = frame?.querySelector<HTMLElement>('.before')?.parentElement;
     if (
       next &&
       last &&

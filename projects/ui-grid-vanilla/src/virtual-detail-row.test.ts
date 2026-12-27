@@ -89,7 +89,6 @@ async function mountGrid(): Promise<MountedGrid> {
   const grid = await mountVanillaUiGrid(
     document.getElementById('app')!,
     options,
-    undefined,
     TAG,
   );
 

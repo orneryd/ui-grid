@@ -45,7 +45,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -60,7 +59,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS, minRowsToShow: 5 },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -73,7 +71,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS, enableFiltering: true, minRowsToShow: 5 },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -87,7 +84,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS, enableMinHeightCheck: false },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -101,7 +97,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -116,7 +111,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS },
-      undefined,
       'ui-grid-auto-height-test',
     );
 
@@ -130,7 +124,6 @@ describe('autoAdjustHeight (matches old ui-grid enableMinHeightCheck)', () => {
     const grid = await mountVanillaUiGrid(
       container,
       { ...BASE_OPTIONS },
-      undefined,
       'ui-grid-auto-height-test',
     );
 

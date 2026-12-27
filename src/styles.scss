@@ -35,7 +35,12 @@ input {
 /* The WASM guide projects these buttons into slots outside Angular's style scope. */
 app-docs-wasm ui-grid-wasm {
   --ui-grid-viewport-height: 280px;
-  --ui-grid-bg: var(--grid-surface);
+  --ui-grid-surface: var(--grid-surface);
+  --ui-grid-header-cell-padding-inline: .65rem;
+  --ui-grid-header-cell-gap: .3rem;
+  --ui-grid-header-actions-gap: .25rem;
+  --ui-grid-control-size: 1.55rem;
+  --ui-grid-filter-cell-padding-inline: .65rem;
   color: var(--grid-text);
   font-variant-numeric: tabular-nums;
 

@@ -1,0 +1,765 @@
+import assert from 'node:assert/strict';
+import { suite, settle, drag } from './fixture.mjs';
+
+const paired = suite('Paired');
+const test = (name, run, options = {}) =>
+  paired(
+    name,
+    async (page) => {
+      await page.evaluate(async (options) => {
+        await import('/vanilla.js');
+        await (await import('/dist/index.js')).registerWasmGrid();
+        document.body.innerHTML =
+          '<ui-grid-element></ui-grid-element><ui-grid-wasm></ui-grid-wasm>';
+        const [v, w] = document.body.children;
+        const style = document.createElement('style');
+        style.textContent =
+          'body.reverse ui-grid-wasm{order:-1}body{margin:0;display:grid;grid-template-columns:640px 640px}ui-grid-wasm,ui-grid-element{height:480px;font:16px Arial;--ui-grid-viewport-height:initial}';
+        document.head.append(style);
+        Object.assign(window, { v, w });
+        const data = Array.from({ length: options.count ?? 6 }, (_, i) => ({
+          id: 'r' + (i + 1),
+          name: ['Alpha', 'Beta', 'Gamma', 'Delta', 'Echo', 'Foxtrot'][i] ?? 'Row ' + (i + 1),
+          score: [12, 2, 30, 16, 5, 38][i] ?? i + 40,
+          team: i % 2 ? 'West' : 'East',
+        }));
+        window.data = data;
+        const columnDefs = ['name', 'score', 'team'].map((name) => ({
+          name,
+          displayName: name.toUpperCase(),
+          width: '176px',
+          type: name === 'score' ? 'number' : 'string',
+        }));
+        if (options.template) {
+          customElements.define('record-label', class extends HTMLElement {});
+          for (const grid of [v, w])
+            grid.innerHTML =
+              '<template slot="cell-name"><record-label>{{value}}</record-label></template>';
+        }
+        v.options = {
+          id: 'reference',
+          data,
+          columnDefs,
+          rowIdentity: (r) => r.id,
+          enableMinHeightCheck: false,
+          enableVirtualization: true,
+          virtualizationThreshold: 1,
+          rowHeight: 48,
+          enableSorting: true,
+          enableFiltering: !!options.filter,
+          enableGrouping: !!options.group,
+          enableColumnResizing: true,
+          enablePinning: !!options.pin,
+          enableColumnMoving: !!options.move,
+          rowEditWaitInterval: -1,
+          enableRowHeaderSelection: false,
+          enableRowSelection: !!options.selection,
+          enableFullRowSelection: !!options.selection,
+          enableSelectRowOnFocus: !!options.selection,
+          multiSelect: true,
+          enablePagination: !!options.page,
+          paginationPageSize: options.page,
+          useExternalPagination: !!options.external,
+          totalItems: options.external,
+          enableCellEdit: !!options.edit,
+          enableTreeView: !!options.tree,
+          showTreeExpandNoChildren: false,
+          enableExpandable: !!options.detail,
+          expandableRowHeight: 100,
+          onRegisterApi: (api) => (window.api = api),
+        };
+        for (const col of columnDefs) w.header('column', '', col.name, col.displayName);
+        w.header('type', '', 'score', 'number');
+        w.set('rowHeight', '', '', 48);
+        w.set('filtering', '', '', !!options.filter);
+        w.set('grouping', '', '', !!options.group);
+        if (options.pin) w.header('pinning', '', '', true);
+        if (options.move) w.header('moving', '', '', true);
+        if (options.external) w.pager('externalTotal', '', '', options.external);
+        if (options.page) w.pager('pageSize', '', '', options.page);
+        if (options.detail) {
+          w.set('details', '', '', true);
+          w.set('detailHeight', '', '', 100);
+        }
+        if (options.edit) w.set('editable', '', '', true);
+        for (const row of data) for (const value of Object.values(row)) w.push(value);
+        if (options.tree) {
+          v.setData([{ ...data[0], children: [data[1]] }, ...data.slice(2)]);
+          w.row('parent', 'r2', '', 'r1');
+        }
+        w.flush();
+        window.rows = (grid) => Array.from(grid.shadowRoot.querySelectorAll('.ui-grid-data-row'));
+        window.snapshot = (grid) =>
+          rows(grid).map((row) =>
+            Array.from(row.querySelectorAll('.body-cell'), (cell) => {
+              const slot = cell.querySelector('slot');
+              const text =
+                slot?.assignedElements()[0]?.innerText ??
+                cell.querySelector('input')?.value ??
+                cell.querySelector('.cell-content')?.innerText ??
+                cell.innerText;
+              return [
+                cell.dataset.row ?? row.dataset.row,
+                cell.dataset.column ?? cell.dataset.col,
+                text,
+                cell.classList.contains('ui-grid-row-selected'),
+              ];
+            }),
+          );
+      }, options);
+      await settle(page);
+      await run(page);
+    },
+    null,
+  );
+
+async function compare(page, expected) {
+  await settle(page);
+  const [a, b] = await page.evaluate(() => [snapshot(v), snapshot(w)]);
+  assert.deepEqual(
+    a.map((row) => row[0][0]),
+    expected,
+    'vanilla row keys',
+  );
+  assert.deepEqual(b, a, 'row keys, ordered values and selection');
+}
+const all = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
+
+async function visual(page, label, hoverHeader = false) {
+  await page.mouse.move(0, 540);
+  await page.evaluate(async () => {
+    for (const g of [v, w]) g.shadowRoot.activeElement?.blur();
+    await document.fonts.ready;
+    for (const g of [v, w]) {
+      for (const el of g.shadowRoot.querySelectorAll('*')) {
+        for (const animation of el.getAnimations()) animation.finish();
+      }
+    }
+  });
+  await settle(page);
+  const [a, b] = await page.evaluate(() =>
+    [v, w].map((grid) => {
+      const origin = grid.getBoundingClientRect();
+      return [...grid.shadowRoot.querySelectorAll('.header-cell,.filter-cell,.body-cell')].map(
+        (cell) => {
+          const r = cell.getBoundingClientRect(),
+            s = getComputedStyle(cell);
+          return [
+            ...[r.x - origin.x, r.y - origin.y, r.width, r.height].map(
+              (n) => Math.round(n * 1000) / 1000,
+            ),
+            s.padding,
+            s.backgroundColor,
+            s.color,
+            s.font,
+            s.borderBottom,
+            s.boxShadow,
+          ];
+        },
+      );
+    }),
+  );
+  assert.ok(a.length);
+  assert.deepEqual(b, a, label + ' layout and theme');
+  const images = [];
+  for (const tag of ['ui-grid-element', 'ui-grid-wasm']) {
+    // Rasterize both at the same viewport origin. Native controls can
+    // otherwise round a color channel differently at different x coordinates.
+    await page.evaluate((tag) => {
+      document.body.classList.toggle('reverse', tag === 'ui-grid-wasm');
+    }, tag);
+    await settle(page);
+    const box = await page.locator(tag).boundingBox();
+    assert.equal(box.x, 0);
+    if (hoverHeader) {
+      await page
+        .locator(tag + ' .header-cell')
+        .first()
+        .hover({ position: { x: 24, y: 20 } });
+      await settle(page);
+      await page.waitForFunction(
+        (tag) =>
+          getComputedStyle(
+            document.querySelector(tag).shadowRoot.querySelector('.column-resizer'),
+            '::after',
+          ).opacity === '1',
+        tag,
+      );
+    }
+    images.push(
+      await page.screenshot({
+        clip: { x: box.x, y: box.y, width: box.width, height: box.height },
+        animations: 'disabled',
+      }),
+    );
+  }
+  await page.evaluate(() => document.body.classList.remove('reverse'));
+  if (!images[0].equals(images[1])) {
+    const differences = await page.evaluate(
+      async (encoded) => {
+        const canvases = await Promise.all(
+          encoded.map(async (bytes) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + bytes;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            return ctx.getImageData(0, 0, c.width, c.height);
+          }),
+        );
+        const [a, b] = canvases;
+        let n = 0;
+        let first;
+        let max = 0;
+        for (let i = 0; i < a.data.length; i += 4)
+          if (a.data.slice(i, i + 4).some((x, j) => x !== b.data[i + j])) {
+            n++;
+            max = Math.max(
+              max,
+              ...Array.from(a.data.slice(i, i + 4), (x, j) => Math.abs(x - b.data[i + j])),
+            );
+            first ??= [(i / 4) % a.width, Math.floor(i / 4 / a.width)];
+          }
+        return { n, first, max };
+      },
+      images.map((x) => x.toString('base64')),
+    );
+    assert.equal(differences.n, 0, label + ' first pixel ' + JSON.stringify(differences));
+  }
+}
+for (const filter of [false, true])
+  for (const group of [false, true]) {
+    test(
+      'Theme and pixels with filtering ' + filter + ' and grouping ' + group,
+      async (p) => {
+        await compare(p, all);
+        await visual(p, 'initial');
+        await p.addStyleTag({
+          content:
+            'body { --ui-grid-row-even:#d2ebff; --ui-grid-header-background:#f5debc; --ui-grid-cell-color:#102030 }',
+        });
+        await visual(p, 'themed');
+      },
+      { filter, group },
+    );
+  }
+
+test(
+  'Numeric sort, filter input, clear, descending and reset',
+  async (p) => {
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .header-cell')
+        .nth(1)
+        .locator('[data-action=sort]')
+        .click();
+    await compare(p, ['r2', 'r5', 'r1', 'r4', 'r3', 'r6']);
+    await visual(p, 'sort');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .filter-cell input')
+        .nth(2)
+        .fill('East');
+    await compare(p, ['r5', 'r1', 'r3']);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      await p
+        .locator(host + ' .filter-cell input')
+        .nth(2)
+        .fill('');
+      await p
+        .locator(host + ' .header-cell')
+        .nth(1)
+        .locator('[data-action=sort]')
+        .click();
+    }
+    await compare(p, ['r6', 'r3', 'r4', 'r1', 'r5', 'r2']);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .header-cell')
+        .nth(1)
+        .locator('[data-action=sort]')
+        .click();
+    await compare(p, all);
+  },
+  { filter: true },
+);
+
+test(
+  'Sort, selection, paging, filter reset and restore',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+      api.selection.selectRow(data[4]);
+      w.row('select', 'r5', '', true);
+      window.saved = api.saveState.save();
+      w.set('save', '', '', null);
+    });
+    await compare(p, ['r2', 'r5', 'r1']);
+    await visual(p, 'paged selection');
+    await p.evaluate(() => {
+      api.pagination.nextPage();
+      w.pager('next', '', '', null);
+    });
+    await compare(p, ['r4', 'r3', 'r6']);
+    await p.evaluate(() => {
+      api.core.setFilter('team', 'East');
+      w.filter('filter', '', 'team', 'East');
+    });
+    await compare(p, ['r5', 'r1', 'r3']);
+    await p.evaluate(() => {
+      api.saveState.restore(saved);
+      w.set('restore', '', '', null);
+    });
+    await compare(p, ['r2', 'r5', 'r1']);
+  },
+  { filter: true, selection: true, page: 3 },
+);
+
+test(
+  'Grouped rows, sort, filtering and ungroup',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.groupByColumn('team');
+      w.header('group', '', 'team', null);
+    });
+    await compare(p, ['r1', 'r3', 'r5', 'r2', 'r4', 'r6']);
+    await visual(p, 'grouped');
+    await p.evaluate(() => {
+      api.core.setFilter('team', 'East');
+      w.filter('filter', '', 'team', 'East');
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+    });
+    await compare(p, ['r5', 'r1', 'r3']);
+    await p.evaluate(() => {
+      api.core.groupByColumn('team');
+      w.header('group', '', 'team', null);
+    });
+    await compare(p, ['r5', 'r1', 'r3']);
+  },
+  { group: true, filter: true },
+);
+
+test('Resize, keyboard focus, Tab and row wrapping', async (p) => {
+  await drag(p, 'ui-grid-element .header-cell[data-column=name] .column-resizer', 32);
+  await drag(p, 'ui-grid-wasm .header-cell[data-col=name] .column-resizer', 32);
+  for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+    const cell = p.locator(host + ' .body-cell').first();
+    assert.equal((await cell.boundingBox()).width, 208);
+    await cell.focus();
+    for (const [key, row, col] of [
+      ['ArrowDown', 'r2', 'name'],
+      ['Tab', 'r2', 'score'],
+      ['End', 'r2', 'team'],
+      ['ArrowRight', 'r3', 'name'],
+    ]) {
+      await p.keyboard.press(key);
+      await settle(p);
+      assert.deepEqual(
+        await p.locator(host).evaluate((el) => {
+          const a = el.shadowRoot.activeElement;
+          return [a.closest('[data-row]').dataset.row, a.dataset.col ?? a.dataset.column];
+        }),
+        [row, col],
+      );
+    }
+  }
+  await compare(p, all);
+});
+
+test(
+  'Custom element projection, data refresh and sorted values',
+  async (p) => {
+    await p.evaluate(() => {
+      const next = data.map((row) => ({ ...row, name: row.name + '!' }));
+      v.setData(next);
+      for (const row of next) w.cell('cell', row.id, 'name', row.name);
+      api.core.sortColumn('name', 'desc');
+      w.header('sort', '', 'name', 'desc');
+    });
+    await compare(p, ['r3', 'r6', 'r5', 'r4', 'r2', 'r1']);
+    await visual(p, 'custom');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      assert.equal(await p.locator(host + ' record-label').count(), 6);
+  },
+  { template: true },
+);
+
+test(
+  'Edit commit, numeric ordering and CSV content',
+  async (p) => {
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      const cell = p.locator(host + ' .body-cell').first();
+      await cell.press('Enter');
+      assert.equal(await p.locator(host + ' .body-cell input').count(), 1);
+      const editor = cell.locator('input');
+      await editor.fill('Zeta');
+      await editor.press('Enter');
+      await settle(p);
+      await p
+        .locator(host + ' .ui-grid-data-row')
+        .nth(1)
+        .locator('input')
+        .press('Escape');
+    }
+    await settle(p);
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'desc');
+      w.header('sort', '', 'score', 'desc');
+    });
+    await compare(p, ['r6', 'r3', 'r4', 'r1', 'r5', 'r2']);
+    await visual(p, 'committed');
+    const csv = await p.evaluate(() => [api.exporter.buildCsv('visible'), w.exportCsv()]);
+    for (const text of csv) {
+      assert.match(text, /Zeta/);
+      assert.doesNotMatch(text, /Alpha/);
+    }
+  },
+  { edit: true },
+);
+
+test(
+  'Tree filtering, transient expansion, clearing and disclosure',
+  async (p) => {
+    await compare(p, ['r1', 'r3', 'r4', 'r5', 'r6']);
+    await visual(p, 'tree');
+    await p.evaluate(() => {
+      api.core.setFilter('name', 'Beta');
+      w.filter('filter', '', 'name', 'Beta');
+    });
+    await compare(p, ['r1', 'r2']);
+    for (const selector of [
+      'ui-grid-element [data-action=toggle-tree]',
+      'ui-grid-wasm [data-action=tree]',
+    ])
+      assert.equal(await p.locator(selector).getAttribute('aria-expanded'), 'true');
+    await p.evaluate(() => {
+      api.core.clearAllFilters();
+      w.filter('filter', '', 'name', '');
+    });
+    await compare(p, ['r1', 'r3', 'r4', 'r5', 'r6']);
+    for (const selector of [
+      'ui-grid-element [data-action=toggle-tree]',
+      'ui-grid-wasm [data-action=tree]',
+    ])
+      await p.locator(selector).click();
+    await compare(p, all);
+  },
+  { tree: true, filter: true },
+);
+
+test(
+  'Detail expansion, row geometry, collapse and navigation',
+  async (p) => {
+    await visual(p, 'detail');
+    const actions = [
+      'ui-grid-element [data-action=toggle-expand]',
+      'ui-grid-wasm [data-action=detail]',
+    ];
+    for (const selector of actions) await p.locator(selector).first().click();
+    await settle(p);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      const rows = p.locator(host + ' .ui-grid-data-row');
+      assert.equal(
+        Math.round(
+          ((await rows.nth(1).boundingBox()).y - (await rows.first().boundingBox()).y) * 1000,
+        ) / 1000,
+        148,
+      );
+      await rows.first().locator('.body-cell').first().press('ArrowDown');
+      await settle(p);
+      assert.equal(
+        await p
+          .locator(host)
+          .evaluate((grid) => grid.shadowRoot.activeElement.closest('[data-row]').dataset.row),
+        'r2',
+      );
+    }
+    for (const selector of actions) await p.locator(selector).first().click();
+    await compare(p, all);
+  },
+  { detail: true },
+);
+
+test(
+  'Pager controls, page sizes, sorted page and range text',
+  async (p) => {
+    await visual(p, 'pager');
+    const prev = p.locator('ui-grid-element .pagination-button').first();
+    const other = p.locator('ui-grid-wasm .pagination-button').first();
+    assert.ok((await prev.isDisabled()) && (await other.isDisabled()));
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .pagination-button')
+        .last()
+        .click();
+    await settle(p);
+    const ranges = await Promise.all(
+      ['ui-grid-element', 'ui-grid-wasm'].map((host) =>
+        p.locator(host + ' .pagination-bar p').innerText(),
+      ),
+    );
+    assert.deepEqual(ranges, ['11-20 of 27', '11-20 of 27']);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p.locator(host + ' select.page-size').selectOption('25');
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'desc');
+      w.header('sort', '', 'score', 'desc');
+    });
+    await settle(p);
+    const first = await p.evaluate(() => [snapshot(v)[0], snapshot(w)[0]]);
+    assert.equal(first[0][0][0], 'r27');
+    assert.deepEqual(first[0], first[1]);
+  },
+  { page: 10, count: 27 },
+);
+
+test(
+  'Virtual scrolling, horizontal pinning and position across a data refresh',
+  async (p) => {
+    await p.evaluate(() => {
+      v.options = {
+        ...v.options,
+        enablePinning: true,
+        columnDefs: v.options.columnDefs.map((c) => ({
+          ...c,
+          width: c.name === 'score' ? '600px' : '176px',
+        })),
+      };
+      api.pinning.pinColumn('name', 'left');
+      w.header('width', '', 'score', 600);
+      w.header('pin', '', 'name', 'left');
+    });
+    await settle(p);
+    await p.evaluate(() => {
+      for (const g of [v, w]) {
+        const view = g.shadowRoot.querySelector('.grid-body-viewport');
+        view.scrollTop = 48 * 100;
+        view.scrollLeft = 150;
+      }
+    });
+    await settle(p);
+    await settle(p);
+    const result = await p.evaluate(() =>
+      [v, w].map((g) => {
+        const view = g.shadowRoot.querySelector('.grid-body-viewport');
+        const cell = g.shadowRoot.querySelector('[data-row=r101] .body-cell');
+        const header = g.shadowRoot.querySelector('.header-cell');
+        const box = view.getBoundingClientRect();
+        return [
+          cell.innerText,
+          cell.getBoundingClientRect().x - box.x,
+          header.getBoundingClientRect().x - box.x,
+          cell.getBoundingClientRect().y - box.y,
+          view.scrollHeight,
+        ];
+      }),
+    );
+    assert.deepEqual(result[0], ['Row 101', 0, 0, 0, 9600], 'vanilla pinned');
+    assert.deepEqual(result[1], result[0], 'wasm pinned');
+    await p.evaluate(() => {
+      v.setData(data.map((r) => (r.id === 'r101' ? { ...r, name: 'Changed' } : r)));
+      w.cell('cell', 'r101', 'name', 'Changed');
+    });
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' [data-row=r101] .body-cell')
+        .first()
+        .filter({ hasText: 'Changed' })
+        .waitFor();
+  },
+  { count: 200 },
+);
+
+test(
+  'Empty results, clearing filters and escaped text',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.setFilter('name', 'absent');
+      w.filter('filter', '', 'name', 'absent');
+    });
+    await compare(p, []);
+    await visual(p, 'empty');
+    const empty = await Promise.all(
+      ['ui-grid-element', 'ui-grid-wasm'].map((host) =>
+        p.locator(host + ' .empty-state').innerText(),
+      ),
+    );
+    assert.equal(empty[1], empty[0]);
+    await p.evaluate(() => {
+      const value = '<b>R&D</b>';
+      api.core.clearAllFilters();
+      w.filter('filter', '', 'name', '');
+      v.setData(data.map((r) => (r.id === 'r2' ? { ...r, name: value } : r)));
+      w.cell('cell', 'r2', 'name', value);
+    });
+    await compare(p, all);
+    assert.equal(await p.locator('.body-cell b').count(), 0);
+  },
+  { filter: true },
+);
+
+test(
+  'Shift range, modifier toggle and select all after sorting',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+    });
+    const order = ['r2', 'r5', 'r1', 'r4', 'r3', 'r6'];
+    const check = async (expected) => {
+      await compare(p, order);
+      assert.deepEqual(
+        await p.evaluate(() =>
+          snapshot(v)
+            .filter((row) => row[0][3])
+            .map((row) => row[0][0]),
+        ),
+        expected,
+      );
+    };
+    for (const [index, modifiers, selected] of [
+      [0, [], ['r2']],
+      [2, ['Shift'], order.slice(0, 3)],
+      [1, ['ControlOrMeta'], ['r2', 'r1']],
+    ]) {
+      for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+        await p
+          .locator(host + ' .ui-grid-data-row')
+          .nth(index)
+          .locator('.body-cell')
+          .first()
+          .click({ modifiers });
+      await check(selected);
+    }
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .body-cell')
+        .first()
+        .press('ControlOrMeta+a');
+    await check(order);
+  },
+  { selection: true },
+);
+
+test(
+  'Column drag, pin menu, keyboard action and unpin',
+  async (p) => {
+    await visual(p, 'pin controls');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      const headers = p.locator(host + ' .header-cell');
+      await headers.nth(1).dragTo(headers.first());
+      await settle(p);
+      assert.equal(await headers.first().locator('.header-label').innerText(), 'SCORE');
+      await headers.nth(1).locator('.pin-trigger').click();
+      await p.keyboard.press('ArrowDown');
+      assert.equal(
+        await p.locator(host).evaluate((el) => el.shadowRoot.activeElement.dataset.action),
+        'pin-right',
+      );
+      await p.keyboard.press('Enter');
+      await settle(p);
+      assert.equal(await headers.last().locator('.header-label').innerText(), 'NAME');
+    }
+    await compare(p, all);
+    // Match the same active resize handle in both grids after a native drag.
+    await visual(p, 'right pinned after drag', true);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .header-cell')
+        .last()
+        .locator('.pin-trigger')
+        .click();
+    await compare(p, all);
+  },
+  { pin: true, move: true, filter: true },
+);
+
+test(
+  'Supplied external records, page changes and range',
+  async (p) => {
+    await p.evaluate(() => {
+      api.pagination.seek(7);
+      w.pager('page', '', '', 7);
+    });
+    await compare(p, all);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      assert.equal(await p.locator(host + ' .pagination-bar p').innerText(), '61-70 of 90');
+    await visual(p, 'external page');
+  },
+  { page: 10, external: 90 },
+);
+
+test(
+  'Printable key, cancel, Tab across cells and Escape',
+  async (p) => {
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      const row = p.locator(host + ' .ui-grid-data-row').first();
+      const cell = row.locator('.body-cell').first();
+      await cell.press('x');
+      const input = row.locator('input');
+      assert.equal(await input.inputValue(), 'x');
+      await input.press('Escape');
+      await settle(p);
+      assert.equal(await cell.innerText(), 'Alpha');
+      await cell.press('Enter');
+      await input.fill('Change');
+      await input.press('Tab');
+      await settle(p);
+      const second = row.locator('.body-cell').nth(1).locator('input');
+      assert.equal(await second.inputValue(), '12');
+      await second.press('Escape');
+    }
+    await compare(p, all);
+    assert.equal(await p.evaluate(() => snapshot(w)[0][0][2]), 'Change');
+  },
+  { edit: true },
+);
+
+// An orthogonal array over seven switches covers every pair of settings.
+// The same actions run in every case so the expected order is independent of
+// either implementation. Projected names stay browser-owned during updates.
+for (let i = 0; i < 8; i++) {
+  const a = !!(i & 1),
+    b = !!(i & 2),
+    c = !!(i & 4);
+  const options = {
+    template: a,
+    detail: b,
+    selection: c,
+    filter: a !== b,
+    page: a !== c ? 3 : 0,
+    group: b !== c,
+    edit: (a !== b) !== c,
+  };
+  test(
+    'Sorted combination ' +
+      i +
+      ' ' +
+      Object.keys(options)
+        .filter((k) => options[k])
+        .join(' '),
+    async (p) => {
+      await p.evaluate((o) => {
+        api.core.sortColumn('score', 'asc');
+        w.header('sort', '', 'score', 'asc');
+        if (o.filter) {
+          api.core.setFilter('team', 'East');
+          w.filter('filter', '', 'team', 'East');
+        }
+        if (o.selection) {
+          api.selection.selectRow(data[4]);
+          w.row('select', 'r5', '', true);
+        }
+      }, options);
+      const order = options.filter ? ['r5', 'r1', 'r3'] : ['r2', 'r5', 'r1', 'r4', 'r3', 'r6'];
+      await compare(p, order.slice(0, options.page || order.length));
+      await visual(p, 'sorted combination ' + i);
+    },
+    options,
+  );
+}

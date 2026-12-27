@@ -13,7 +13,7 @@ describe('standalone file picker integration', () => {
       id: 'import-picker-grid', data: [], columnDefs: [{ name: 'id' }, { name: 'name' }],
       importerDataAddCallback: receive,
       onRegisterApi: value => { api = value as UiGridApi; },
-    }, undefined, 'coverage-import-picker');
+    }, 'coverage-import-picker');
     const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     expect(api).toBeDefined();
     api!.importer.importAFile();

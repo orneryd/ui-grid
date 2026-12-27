@@ -5,6 +5,7 @@
     "declaration": true,
     "declarationMap": true,
     "paths": {
+      "@ornery/ui-grid-core/typescript": ["../ui-grid-core/src/typescript.ts"],
       "@ornery/ui-grid-core": ["../ui-grid-core/src/index.ts"]
     }
   },

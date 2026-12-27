@@ -6,8 +6,13 @@
 
 - **Standalone WASM grid** — install `@ornery/ui-grid-vanilla-wasm` for a framework-free `<ui-grid-wasm>` element with its own renderer, keyboard navigation, column resizing and custom cell templates.
 
+### Changed
+
+- The standard grid uses TypeScript exclusively. Remove the experimental module argument from `mountVanillaUiGrid(target, options, tagName?)`. See the [feature comparison](docs/wasm-parity.md) before switching to the standalone element.
+
 ### Fixed
 
+- Pinned virtual cells stay aligned during horizontal scrolling. Pin menus retain focus across layout updates. The page-size selector shows the active size even when it falls outside the suggested choices.
 - **Package metadata** — include the MIT license notice and declare license and repository information in all six npm packages. CI now checks the packed artifacts.
 
 ## v5.0.4

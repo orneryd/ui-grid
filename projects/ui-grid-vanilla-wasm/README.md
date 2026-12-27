@@ -89,7 +89,11 @@ ui-grid-wasm::part(header) { background: #eef6ff; }
 ui-grid-wasm::part(cell) { padding: 0.4rem; }
 ```
 
+Enable header drag and pin controls with `data-moving="true"` and `data-pinning="true"`. Shift-click extends selection in the displayed order. Ctrl+A or Command+A selects the page. Printable keys, F2, Enter and double-click open an editor. Enter and Tab commit and move to the next editable cell. Changes mark the row dirty. A persistence handler can send `grid.row('rowState', rowId, '', 'clean')` on success or `'error'` on failure.
+
 ## Choosing a package
+
+[Review the browser comparison and current differences](https://github.com/orneryd/ui-grid/blob/main/docs/wasm-parity.md).
 
 This component has a scalar API. Existing Angular, React, Solid and vanilla applications can continue using their current packages. Choose the standard grid for GridOptions callbacks, framework portals, import, PDF or Excel export, remote loading and asynchronous row saves.
 

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 export const cases = [];
 export const suite =
   (renderer) =>
-  (test, run, count = 3) => {
+  (test, run, count = 3, options = {}) => {
     assert(!cases.some((item) => item.renderer === renderer && item.test === test));
-    cases.push({ renderer, test, run, count, fresh: count === null, results: [] });
+    cases.push({ renderer, test, run, count, options, fresh: count === null, results: [] });
   };
 export const settle = (page) =>
   page.evaluate(

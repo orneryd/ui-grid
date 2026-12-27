@@ -33,6 +33,12 @@ describe('pagination component updates', () => {
     expect(select.value).toBe('20');
     expect(root.querySelector('select')).toBe(select);
 
+    pager.setAttribute('data-page-size', '3');
+    expect([...select.options].map(option => option.value)).toEqual(['3', '10', '20']);
+    expect(select.value).toBe('3');
+    pager.setAttribute('data-page-size', '20');
+    expect([...select.options].map(option => option.value)).toEqual(['10', '20']);
+
     const changed = vi.fn();
     pager.addEventListener('grid-page-size', changed);
     select.value = '10';

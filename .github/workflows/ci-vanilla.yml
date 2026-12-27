@@ -1,6 +1,13 @@
 name: CI Vanilla
 
 on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - '.github/workflows/ci-vanilla.yml'
+      - 'projects/ui-grid-core/**'
+      - 'projects/ui-grid-vanilla/**'
+      - 'scripts/check-vanilla-bundle.mjs'
   push:
     branches:
       - main
@@ -8,7 +15,6 @@ on:
       - '.github/workflows/ci-vanilla.yml'
       - 'projects/ui-grid-core/**'
       - 'projects/ui-grid-vanilla/**'
-      - 'scripts/materialize-wasm.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
