@@ -177,8 +177,13 @@ try {
       await page.locator('order-status[data-id=d][status=Closed]').waitFor();
       await page.route('**/renderer.wasm', (route) => route.abort(), { times: 1 });
       await page.goto(base + '#/docs/wasm');
-      await page.getByRole('button', { name: 'retry' }).click();
+      await page.getByRole('button', { name: 'retry' }).evaluate((button) => {
+        button.click();
+        button.click();
+      });
       await cell.waitFor();
+      await page.locator('.count', { hasText: '100 rows loaded' }).waitFor();
+      assert.equal(await grid.count(), 1, 'repeated retry creates exactly one grid');
       // Run the documented npm import unchanged against the built package.
       const guideUrl = base + 'guide-example.html';
       await page.route(guideUrl, (route) =>
