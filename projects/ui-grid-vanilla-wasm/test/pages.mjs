@@ -222,6 +222,7 @@ try {
           deviceScaleFactor: 3,
           isMobile: true,
           hasTouch: true,
+          userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
         });
         try {
           const phone = await mobile.newPage();
@@ -230,6 +231,10 @@ try {
           const mobileGrid = phone.locator('ui-grid-wasm');
           const viewport = mobileGrid.locator('.viewport');
           await viewport.scrollIntoViewIfNeeded();
+          assert.equal(await viewport.evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom');
+          const mobileBadge = mobileGrid.locator('button[data-key="order-1"]');
+          await mobileBadge.tap();
+          await mobileGrid.locator('button[data-key="order-1"][data-status="Closed"]').waitFor();
           await mobileGrid.evaluate((el) => {
             const root = el.shadowRoot;
             window.touchResult = { moves: 0, endedConnected: false };
@@ -254,6 +259,22 @@ try {
           assert.ok(result.moves >= 45, 'the touch continues across virtual row updates');
           assert.equal(result.endedConnected, true, 'touchend reaches the connected initial target');
           assert.ok(await viewport.evaluate((el) => el.scrollTop > 250), 'the grid scrolls during the gesture');
+          const scale = await phone.evaluate(() => visualViewport.scale);
+          const middleX = bounds.x + bounds.width / 2;
+          const middleY = bounds.y + bounds.height / 2;
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ id: 1, x: middleX - 20, y: middleY }, { id: 2, x: middleX + 20, y: middleY }],
+          });
+          for (let i = 1; i <= 8; i++) {
+            await session.send('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [{ id: 1, x: middleX - 20 - i * 8, y: middleY }, { id: 2, x: middleX + 20 + i * 8, y: middleY }],
+            });
+            await new Promise((resolve) => setTimeout(resolve, 30));
+          }
+          await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await phone.waitForFunction((before) => visualViewport.scale > before, scale);
         } finally {
           await mobile.close();
         }
