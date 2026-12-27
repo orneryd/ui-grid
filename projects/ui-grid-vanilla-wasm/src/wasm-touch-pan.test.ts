@@ -2,10 +2,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bindTouchPan, needsTouchPan } from './wasm-touch-pan';
 
 type Point = { identifier: number; clientX: number; clientY: number };
-const point = (identifier: number, clientX: number, clientY: number): Point => ({ identifier, clientX, clientY });
-function send(view: HTMLElement, type: string, touches: Point[], changedTouches: Point[] = touches): Event {
+const point = (identifier: number, clientX: number, clientY: number): Point => ({
+  identifier,
+  clientX,
+  clientY,
+});
+function send(
+  view: HTMLElement,
+  type: string,
+  touches: Point[],
+  changedTouches: Point[] = touches,
+): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperties(event, { touches: { value: touches }, changedTouches: { value: changedTouches } });
+  Object.defineProperties(event, {
+    touches: { value: touches },
+    changedTouches: { value: changedTouches },
+  });
   view.dispatchEvent(event);
   return event;
 }
@@ -26,10 +38,16 @@ describe('iOS touch scrolling', () => {
     view.scrollTop = 100;
     view.scrollLeft = 100;
     let callback: FrameRequestCallback | undefined;
-    const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => { callback = fn; return 17; });
+    const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => {
+      callback = fn;
+      return 17;
+    });
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
     let time = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => { time += 20; return time; });
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+      time += 20;
+      return time;
+    });
     const release = bindTouchPan(view);
     expect(view.style.touchAction).toBe('pinch-zoom');
     send(view, 'touchstart', [point(1, 100, 100)]);

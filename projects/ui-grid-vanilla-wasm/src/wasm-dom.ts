@@ -116,26 +116,36 @@ export function defineWasmGrid(
         this.flush();
         this.notify(op, '', field, value);
       });
-      this.root.addEventListener('touchstart', (event) => {
-        const row = event.composedPath().find(
-          (node): node is HTMLElement =>
-            node instanceof HTMLElement && node.matches('ui-grid-wasm-row'),
-        );
-        if (!row) return;
-        for (const touch of (event as TouchEvent).changedTouches) {
-          this.touches.set(touch.identifier, row);
-          this.dom.hold(row);
-        }
-      }, { passive: true });
-      for (const type of ['touchend', 'touchcancel'] as const)
-        this.root.addEventListener(type, (event) => {
+      this.root.addEventListener(
+        'touchstart',
+        (event) => {
+          const row = event
+            .composedPath()
+            .find(
+              (node): node is HTMLElement =>
+                node instanceof HTMLElement && node.matches('ui-grid-wasm-row'),
+            );
+          if (!row) return;
           for (const touch of (event as TouchEvent).changedTouches) {
-            const row = this.touches.get(touch.identifier);
-            if (!row) continue;
-            this.touches.delete(touch.identifier);
-            queueMicrotask(() => this.dom.release(row));
+            this.touches.set(touch.identifier, row);
+            this.dom.hold(row);
           }
-        }, { passive: true });
+        },
+        { passive: true },
+      );
+      for (const type of ['touchend', 'touchcancel'] as const)
+        this.root.addEventListener(
+          type,
+          (event) => {
+            for (const touch of (event as TouchEvent).changedTouches) {
+              const row = this.touches.get(touch.identifier);
+              if (!row) continue;
+              this.touches.delete(touch.identifier);
+              queueMicrotask(() => this.dom.release(row));
+            }
+          },
+          { passive: true },
+        );
       for (const event of ['input', 'change', 'click'])
         this.root.addEventListener(event, this.forward);
       this.root.addEventListener('keydown', this.keydown);
@@ -416,9 +426,11 @@ export function defineWasmGrid(
 
     private attachTouchPan(): void {
       if (
-        this.viewport && !this.stopTouchPan &&
+        this.viewport &&
+        !this.stopTouchPan &&
         needsTouchPan(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
-      ) this.stopTouchPan = bindTouchPan(this.viewport);
+      )
+        this.stopTouchPan = bindTouchPan(this.viewport);
     }
 
     private observeLayout(): void {
