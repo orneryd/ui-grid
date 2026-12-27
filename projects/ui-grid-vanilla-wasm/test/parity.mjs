@@ -844,3 +844,67 @@ test(
   },
   { count: 200, infinite: true },
 );
+
+test(
+  'Async row save feedback, failure and retry',
+  async (p) => {
+    await p.evaluate(() => {
+      window.retry = false;
+      api.rowEdit.on.saveRow((row) =>
+        api.rowEdit.setSavePromise(
+          row,
+          retry ? Promise.resolve() : Promise.reject(Error('expected error')),
+        ),
+      );
+      api.rowEdit.setRowsDirty([data[1]]);
+      w.row('rowState', 'r2', '', 'dirty');
+    });
+    await compare(p, all);
+    await visual(p, 'dirty row');
+    await p.evaluate(async () => {
+      await api.rowEdit.flushDirtyRows();
+      w.row('rowState', 'r2', '', 'error');
+    });
+    await settle(p);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      assert.equal(await p.locator(host + ' .ui-grid-row-error').count(), 3);
+    await visual(p, 'failed row');
+    await p.evaluate(async () => {
+      window.retry = true;
+      await api.rowEdit.retryErroredRows();
+      w.row('rowState', 'r2', '', 'clean');
+    });
+    await compare(p, all);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      assert.equal(
+        await p.locator(host + ' .ui-grid-row-error, ' + host + ' .ui-grid-row-dirty').count(),
+        0,
+      );
+    await visual(p, 'retry');
+  },
+  { edit: true },
+);
+
+test(
+  'French locale with filtering, pagination and sorting',
+  async (p) => {
+    await p.evaluate(() => {
+      api.i18n.setCurrentLang('fr');
+      w.set('locale', '', '', 'fr');
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+    });
+    await compare(p, ['r2', 'r5', 'r1']);
+    const labels = await Promise.all(
+      ['ui-grid-element', 'ui-grid-wasm'].map((host) =>
+        p
+          .locator(host + ' .pagination-button')
+          .first()
+          .getAttribute('aria-label'),
+      ),
+    );
+    assert.equal(labels[1], labels[0]);
+    await visual(p, 'French controls');
+  },
+  { page: 3, filter: true },
+);

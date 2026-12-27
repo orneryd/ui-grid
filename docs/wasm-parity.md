@@ -24,11 +24,11 @@ The suite checks all four filtering and grouping control configurations in two t
 | Pagination | First and next pages, options, custom page size, range text, sorting and external totals | Application must supply external records. Custom pager components are standard-only. |
 | Virtualization | Pinned scroll and refreshed records at a retained offset | The standalone million-row tests check compressed scroll and navigation independently. Natural row sizing and automatic height policies differ. |
 | Cell editing | Printable key, cancel, Enter, Tab continuation, commit, sort, dirty appearance and CSV value | Custom editor factories and full callback lifecycle |
-| Validation and row editing | Separate tests exercise required and length validation. The scalar host accepts dirty, saving, error and clean states. | Custom validator registry, formatted feedback, timed saves, promises and retries have reference tests only. |
+| Validation and row editing | Paired dirty, error and retry visuals. The standard grid runs the save promise and the WASM application supplies its outcome. Separate tests exercise required and length validation. | Custom validator registry, formatted feedback, timed saves, promises and retries have reference tests only. |
 | Saved state | Sort, selected row, page, filter and restore | WASM stores one local snapshot. Vanilla also supports external state objects. |
 | Import and export | Quoted CSV import, numeric sort after import, edited values, selected export, custom separator and suppressed columns | File picker, JSON importer callbacks, download, Excel and PDF builders are reference-only. |
 | Infinite scroll | Requests in both directions, suppression during a pending request, completion and retained rows | The host supplies records. Position restoration after pruning rows and the full callback API remain unpaired. |
-| Localization | Separate suites check locale and translated pager changes. | Language service, registered translations and language events have reference tests only. |
+| Localization | French pager labels and controls combined with filtering and numeric sorting. | Language service, registered translations and language events have reference tests only. |
 | Templates and components | Projected custom element, data refresh and sort. Standalone tests check instance identity and eviction. | Framework portals, replacement component tags, slot deltas and dynamic filter components |
 | Theme and observability | Default and overridden tokens, visible controls, geometry and selection colors | Custom style injection, benchmark callbacks and framework event payloads |
 
