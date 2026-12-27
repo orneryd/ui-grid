@@ -1,0 +1,195 @@
+// Run after building all six packages. Exercise installed artifacts, including
+// their public exports and lazy imports, outside the repository's path aliases.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { build } from 'esbuild';
+
+const { chromium } = createRequire(resolve('projects/ui-grid-vanilla-wasm/package.json'))(
+  'playwright-core',
+);
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+const consumer = await mkdtemp(join(tmpdir(), 'grid-release-'));
+const npm = (args, cwd) => execFileSync('npm', args, { cwd, encoding: 'utf8' });
+
+const mounts = {
+  vanilla: `import { mountVanillaUiGrid } from '@ornery/ui-grid-vanilla';
+    await mountVanillaUiGrid(host, options);`,
+  react: `import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { UiGrid } from '@ornery/ui-grid-react';
+    createRoot(host).render(createElement(UiGrid, { options }));`,
+  solid: `import { createComponent } from 'solid-js';
+    import { render } from '@solidjs/web';
+    import { UiGrid } from '@ornery/ui-grid-solid';
+    render(() => createComponent(UiGrid, { options }), host);`,
+  angular: `import '@angular/compiler';
+    import { createComponent } from '@angular/core';
+    import { createApplication } from '@angular/platform-browser';
+    import { UiGridComponent } from '@ornery/ui-grid';
+    const app = await createApplication();
+    const component = createComponent(UiGridComponent, { environmentInjector: app.injector, hostElement: host });
+    component.setInput('options', options);
+    app.attachView(component.hostView);
+    app.tick();`,
+  wasm: `import { registerWasmGrid } from '@ornery/ui-grid-vanilla-wasm';
+    await registerWasmGrid();
+    const grid = document.createElement('ui-grid-wasm');
+    host.append(grid);
+    for (const {name} of options.columnDefs) grid.header('column', '', name, name);
+    grid.header('type', '', 'score', 'number');
+    grid.set('filtering', '', '', true);
+    for (const row of options.data) {
+      grid.push(row.id);
+      grid.push(row.name);
+      grid.push(row.score);
+    }
+    grid.flush();`,
+};
+
+async function exercise(browser, variant, source, binary) {
+  const result = await build({
+    stdin: {
+      contents: `
+      const host = document.getElementById('app');
+      const options = {
+        id: 'release', rowIdentity: row => row.id, enableFiltering: true, enableSorting: true,
+        columnDefs: [{ name: 'name' }, { name: 'score', type: 'number' }],
+        data: [{id:'a',name:'Alpha',score:12}, {id:'b',name:'Beta',score:2}]
+      };
+      ${source}`,
+      resolveDir: consumer,
+    },
+    format: 'esm',
+    platform: 'browser',
+    bundle: true,
+    write: false,
+    define: { 'process.env.NODE_ENV': '"production"' },
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  let requests = 0;
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.setDefaultTimeout(15000);
+  try {
+    await page.route('**/*', (route) => {
+      switch (new URL(route.request().url()).pathname) {
+        case '/':
+          return route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><div id="app" style="width:680px;height:400px"></div><script type="module" src="/app.js"></script>',
+          });
+        case '/app.js':
+          return route.fulfill({
+            contentType: 'text/javascript',
+            body: result.outputFiles[0].text,
+          });
+        case '/renderer.wasm':
+          requests++;
+          return route.fulfill({ contentType: 'application/wasm', body: binary });
+        default:
+          return route.abort();
+      }
+    });
+    await page.goto('https://release.test/');
+    const grid = page.locator(variant === 'wasm' ? 'ui-grid-wasm' : 'ui-grid-element');
+    const rows = grid.locator('.ui-grid-data-row');
+    const expectRows = async (names) => {
+      await page.waitForFunction((names) => {
+        const host = document.querySelector('ui-grid-element,ui-grid-wasm');
+        const rows = Array.from(host?.shadowRoot?.querySelectorAll('.ui-grid-data-row') ?? []);
+        return (
+          rows.length === names.length && rows.every((row, i) => row.innerText.includes(names[i]))
+        );
+      }, names);
+      assert.equal(await rows.count(), names.length);
+    };
+    await expectRows(['Alpha', 'Beta']);
+    await grid.locator('.header-cell').nth(1).locator('[data-action=sort]').click();
+    await expectRows(['Beta', 'Alpha']);
+    const filter = grid.locator('.filter-cell input').first();
+    await filter.fill('Alpha');
+    await expectRows(['Alpha']);
+    await filter.clear();
+    await expectRows(['Beta', 'Alpha']);
+    assert.equal(requests, variant === 'wasm' ? 1 : 0);
+    assert.deepEqual(errors, []);
+    console.log(variant, 'mounted, sorted, filtered and cleared successfully');
+  } catch (error) {
+    throw new Error(variant + ' ' + errors.join('\n'), { cause: error });
+  } finally {
+    await page.close();
+  }
+}
+
+let browser;
+try {
+  const archives = [];
+  for (const dir of [
+    'projects/ui-grid-core',
+    'projects/ui-grid-vanilla',
+    'projects/ui-grid-react',
+    'projects/ui-grid-solid',
+    'projects/ui-grid-vanilla-wasm',
+    'dist/ui-grid',
+  ]) {
+    const [tar] = JSON.parse(
+      npm(['pack', '--ignore-scripts', '--json', '--pack-destination', consumer], resolve(dir)),
+    );
+    assert.equal(tar.version, version);
+    archives.push('./' + tar.filename);
+  }
+  await writeFile(join(consumer, 'package.json'), '{"private":true,"type":"module"}');
+  npm(
+    [
+      'install',
+      '--offline',
+      '--ignore-scripts',
+      '--legacy-peer-deps',
+      '--no-audit',
+      '--no-fund',
+      // Use the locked Angular runtime dependency even with an empty npm cache.
+      resolve('node_modules/tslib'),
+      ...archives,
+    ],
+    consumer,
+  );
+  // Supply only framework peers from the locked development installations.
+  for (const peer of ['react', 'react-dom', '@angular', 'rxjs', 'solid-js', '@solidjs']) {
+    const root = peer.includes('solid') ? 'projects/ui-grid-solid' : '.';
+    await symlink(resolve(root, 'node_modules', peer), join(consumer, 'node_modules', peer), 'dir');
+  }
+  await writeFile(
+    join(consumer, 'core.mjs'),
+    `
+    import assert from 'node:assert/strict';
+    import {createRequire} from 'node:module';
+    import * as core from '@ornery/ui-grid-core';
+    import * as typescript from '@ornery/ui-grid-core/typescript';
+    const require=createRequire(import.meta.url);
+    for (const [a,b] of [[core,typescript],[require('@ornery/ui-grid-core'),require('@ornery/ui-grid-core/typescript')]]) {
+      assert.equal(a.gridI18n,b.gridI18n);
+      a.gridI18n.setCurrentLang('fr');
+      assert.equal(b.gridI18n.getCurrentLang(),'fr');
+      const rows=[12,2].map(score=>({entity:{score}}));
+      const sorted=b.sortGridRows(rows,[{name:'score',type:'number'}],{},{columnName:'score',direction:'asc'});
+      assert.deepEqual(sorted.map(row=>row.entity.score),[2,12]);
+    }`,
+  );
+  execFileSync(process.execPath, ['core.mjs'], { cwd: consumer, stdio: 'inherit' });
+  console.log('Core CommonJS and ESM share locale state within each format and sort numerically');
+  const binary = await readFile(
+    createRequire(join(consumer, 'package.json')).resolve(
+      '@ornery/ui-grid-vanilla-wasm/renderer.wasm',
+    ),
+  );
+  browser = await chromium.launch({ channel: 'chrome' });
+  for (const [variant, source] of Object.entries(mounts))
+    await exercise(browser, variant, source, binary);
+} finally {
+  await browser?.close();
+  await rm(consumer, { recursive: true, force: true });
+}

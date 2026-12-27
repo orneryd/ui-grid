@@ -1,5 +1,8 @@
-- [x] Synchronize 5.0.5 versions, package ranges, and publishing defaults.
-- [x] Include the existing MIT notice and repository metadata in each package, with packed-artifact checks.
-- [ ] Integrate the experimental web-component feature from the other agent when it is ready.
-- [ ] Verify the combined release tree, package archives, CI, and at least 90% combined Coveralls coverage.
-- [ ] Update release notes for the final feature set, then merge and publish after verification.
+- [x] Synchronize 5.0.5 versions, package ranges and publishing defaults.
+- [x] Include the MIT notice and repository metadata in all six archives.
+- [x] Integrate the standalone WASM package from #7458 and its Pages guide.
+- [x] Test shared core locale state and preserve the empty custom-tag placeholder.
+- [x] Run packed consumer tests, include the standalone host in product coverage and enforce the 90% gate in CI.
+- [x] Update the changelog and document the release checks.
+- [ ] Merge after final review and publish the six npm packages from the release tag.
+- [ ] Verify registry artifacts and the deployed Pages guide.

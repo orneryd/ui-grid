@@ -22,12 +22,14 @@ The standard wrappers share the vanilla renderer. The independent `<ui-grid-wasm
 npm start                    # Dev server (Angular demo app) at localhost:4200
 npm run build                # Full production build (wasm + react + vanilla + angular app)
 npm run build:core           # Build @ornery/ui-grid-core (tsup)
-npm run build:library        # Build core + vanilla + wasm + Angular library (ng-packagr)
+npm run build:library        # Build core + vanilla + Angular library (ng-packagr)
 npm run build:pages          # GitHub Pages production build, including standalone WASM
 npm run test:parity         # After building both grids, compare their browser output
 npm run test:pages           # Exercise built docs after installing package test dependencies and browsers
 npm run test:vanilla-wasm    # Independent package, coverage and browser verification
-npm test                     # All test suites
+npm test                     # Angular, core, React and vanilla tests
+npm run test:release         # Smoke test all six packed packages after build, build:library and build:solid
+npm run test:coverage        # Combined coverage including Solid and the standalone WASM host
 npm run test:angular         # Angular tests (vitest via ng)
 npm run test:react           # React tests (vitest)
 npm run build:solid          # Build core + vanilla + SolidJS adapter

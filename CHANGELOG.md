@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- The standard grid keeps focus on checkbox cells, updates validation messages during refresh and reuses the row layout when measuring expanded details.
+- CommonJS consumers share language settings between core and the TypeScript entry. Custom element names still work with an empty third argument and can coexist with the default element.
 - Pinned virtual cells stay aligned during horizontal scrolling. Pin menus retain focus across layout updates. The page-size selector shows the active size even when it falls outside the suggested choices.
 - **Package metadata** — include the MIT license notice and declare license and repository information in all six npm packages. CI now checks the packed artifacts.
 

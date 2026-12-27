@@ -7,7 +7,7 @@
 
 # UI Grid — 5.x
 
-**The modern web data grid for Angular, React, and Web Components. Every feature is free and open source.**
+**The modern web data grid for Angular, React, SolidJS, and Web Components. Every feature is free and open source.**
 
 [Try the standalone WASM grid](https://orneryd.github.io/ui-grid/#/docs/wasm) or read the [browser API and architecture guide](docs/wasm.md). This repository ships the npm component. [orneryd/uiGrid](https://github.com/orneryd/uiGrid) owns the Rust renderer, egui and native adapters.
 
@@ -354,15 +354,28 @@ npm run start:vanilla   # Run the framework-neutral browser demo at 127.0.0.1:41
 
 ---
 
+## Release checks
+
+Use Node 26.4.0 and Chrome for the local release checks. The smoke test installs six local tarballs in a temporary application. It uses the installed framework peers and the locked copy of tslib. It exercises both core module formats and mounts the Angular, React, SolidJS, vanilla and standalone WASM variants.
+
+```sh
+npm ci --legacy-peer-deps
+npm ci --prefix projects/ui-grid-solid
+npm ci --prefix projects/ui-grid-vanilla-wasm
+npm run build
+npm run build:library
+npm run build:solid
+node scripts/check-package-metadata.mjs
+npm run test:release
+npm run test:coverage
+PRODUCT_COVERAGE_MIN=90 node scripts/merge-product-coverage.mjs
+```
+
+[Browser setup and parity checks](docs/wasm-parity.md) cover the standalone component and the standard element in Chrome, Firefox and WebKit.
+
 ## Compatibility
 
-| Dependency | Version |
-| ---------- | ------- |
-| Angular    | 21.2    |
-| TypeScript | 5.9     |
-| RxJS       | 7.8     |
-| Node       | 22.20   |
-| npm        | 11.11   |
+The repository tests Angular 22.3, React 19.3, SolidJS 2.0, TypeScript 6.0 and RxJS 7.8. See each package's peer dependencies for the supported consumer ranges.
 
 ---
 

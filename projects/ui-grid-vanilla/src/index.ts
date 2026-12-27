@@ -35,8 +35,10 @@ export { defineStandaloneUiGridElement as defineUiGridElement };
 export async function mountVanillaUiGrid(
   target: Element,
   options: GridOptions,
-  tagName = 'ui-grid-element',
+  ...tag: [tagName?: string] | [unused: undefined, tagName: string]
 ): Promise<VanillaUiGridElement> {
+  // Older callers passed an empty third argument to customize the tag.
+  const tagName = tag[0] ?? tag[1] ?? 'ui-grid-element';
   await defineStandaloneUiGridElement(tagName);
 
   const grid = document.createElement(tagName) as VanillaUiGridElement;

@@ -1984,6 +1984,11 @@ export async function defineStandaloneUiGridElement(tagName = 'ui-grid-element')
   UIGridTemplate.define();
   UIGridCellEditor.define();
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, UiGridStandaloneElement);
+    // A registry only accepts each constructor once. Custom tags can coexist
+    // with the default element and with other named instances.
+    const Grid = tagName === 'ui-grid-element'
+      ? UiGridStandaloneElement
+      : class extends UiGridStandaloneElement {};
+    customElements.define(tagName, Grid);
   }
 }

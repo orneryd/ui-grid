@@ -10,11 +10,14 @@ on:
       - 'projects/ui-grid-core/**'
       - 'projects/ui-grid-react/**'
       - 'projects/ui-grid-vanilla/**'
+      - 'projects/ui-grid-vanilla-wasm/**'
+      - 'scripts/sync-versions*.mjs'
       - 'projects/ui-grid-solid/**'
       - 'scripts/angular-vitest.config.mts'
       - 'scripts/merge-product-coverage.mjs'
       - 'scripts/merge-core-coverage.mjs'
       - 'scripts/check-package-metadata.mjs'
+      - 'scripts/smoke-release.mjs'
       - 'scripts/coverage-*-cross.config.*'
       - 'scripts/materialize-wasm.mjs'
       - 'src/main.element.ts'
@@ -49,21 +52,29 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Install the standalone grid dependencies
+        run: npm ci --prefix projects/ui-grid-vanilla-wasm
+
       - name: Build the Angular app
         run: npm run build
 
       - name: Build the Angular library package
         run: npm run build:library
 
+      - name: Build the Solid package
+        run: |
+          npm ci --prefix projects/ui-grid-solid
+          npm run build:solid
+
       - name: Verify package license and repository metadata
         run: node scripts/check-package-metadata.mjs
 
-      - name: Install Solid adapter dependencies
-        run: npm ci --prefix projects/ui-grid-solid
+      - name: Smoke test all six packed packages
+        run: npm run test:release
 
       - name: Measure product coverage
         run: |
-          node --test scripts/merge-product-coverage.test.mjs scripts/merge-core-coverage.test.mjs
+          node --test scripts/merge-product-coverage.test.mjs scripts/merge-core-coverage.test.mjs scripts/sync-versions.test.mjs
           npm run test:coverage
 
       - name: Publish coverage to Coveralls
