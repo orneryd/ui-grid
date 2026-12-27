@@ -71,7 +71,7 @@ export function checkCombinedCoverage(totals, threshold) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const packages = ['ui-grid-react', 'ui-grid-solid'];
+  const packages = ['ui-grid-react', 'ui-grid-solid', 'ui-grid-vanilla-wasm'];
   const reports = [
     { text: readFileSync('coverage/uiGrid/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid/src', reportRoot: '.' },
     { text: readFileSync('coverage/core-union/lcov.info', 'utf8'), sourceRoot: 'projects/ui-grid-core/src', reportRoot: '.' },

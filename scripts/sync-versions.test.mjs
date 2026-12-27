@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../', import.meta.url);
-const paths = ['', ...['ui-grid', 'ui-grid-core', 'ui-grid-react', 'ui-grid-solid', 'ui-grid-vanilla'].map(name => `projects/${name}/`)];
+const paths = ['', ...['ui-grid', 'ui-grid-core', 'ui-grid-react', 'ui-grid-solid', 'ui-grid-vanilla', 'ui-grid-vanilla-wasm'].map(name => `projects/${name}/`)];
 
 test('syncs release manifests and local lock targets without changing registry versions', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'ui-grid-version-test-'));

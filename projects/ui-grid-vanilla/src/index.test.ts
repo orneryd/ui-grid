@@ -28,6 +28,16 @@ describe('mountVanillaUiGrid', () => {
     expect(target.firstElementChild).toBe(grid);
   });
 
+  it('retains custom tags passed after an empty third argument', async () => {
+    const target = document.getElementById('app')!;
+    const options = { id: 'custom', data: [{ name: 'Alice' }], columnDefs: [{ name: 'name' }] };
+    await defineUiGridElement();
+    const grid = await mountVanillaUiGrid(target, options, undefined, 'custom-ui-grid');
+    expect(grid.localName).toBe('custom-ui-grid');
+    expect(target.firstElementChild).toBe(grid);
+    expect(grid.options).toStrictEqual(options);
+  });
+
   it('exposes defineUiGridElement compatibility alias', async () => {
     await defineUiGridElement('ui-grid-element');
     await defineUiGridElement('ui-grid-element');
