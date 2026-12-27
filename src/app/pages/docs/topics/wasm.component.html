@@ -26,7 +26,7 @@
     @if (failed()) {
       <p role="alert">
         Couldn’t start the grid. Check your connection and
-        <button type="button" (click)="load(100)">retry</button>.
+        <button type="button" [disabled]="loading()" (click)="load(100)">retry</button>.
       </p>
     }
     <div #mount class="orders" [inert]="loading()"></div>
