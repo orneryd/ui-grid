@@ -57,3 +57,9 @@
 .frame.grid-frame {
   grid-template-rows: minmax(0, 1fr);
 }
+
+// The standalone grid supports row painting without a checkbox column.
+.viewport.grid-body-viewport {
+  user-select: none;
+  -webkit-user-select: none;
+}

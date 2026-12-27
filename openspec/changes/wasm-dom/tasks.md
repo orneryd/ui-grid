@@ -28,4 +28,7 @@
 - [x] 5.1 Remove the vanilla engine option and verify the direct TypeScript pipeline.
 - [x] 5.2 Inventory the vanilla surface and run its browser scenarios on all three engines.
 - [x] 5.3 Compare paired data, layout, styling and interactions including combinations.
-- [ ] 5.4 Close remaining feature and rendering gaps against vanilla.
+- [x] 5.4 Sweep all 128 configurations of seven flags under sorting and compare full grid pixels.
+- [x] 5.5 Verify drag selection, reverse traversal and deselection with filtering and sorting.
+- [x] 5.6 Exercise CSV file handling and custom cells after import in the production example.
+- [ ] 5.7 Close remaining feature and rendering gaps against vanilla.
