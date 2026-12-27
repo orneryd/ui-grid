@@ -428,7 +428,7 @@ export function renderCellTemplateFromMarkup(
   if (column.name === 'selectionRowHeaderCol') {
     const checked = el.snapshot?.selectedRowIds.has(row.id) ?? false;
     const disabled = row.enableSelection === false;
-    return `<span class="ui-grid-selection-row-header-buttons" role="checkbox" tabindex="-1"${checked ? ' aria-checked="true"' : ' aria-checked="false"'}${disabled ? ' aria-disabled="true"' : ''}><span class="ui-grid-selection-checkbox${checked ? ' ui-grid-selection-checkbox-checked' : ''}${disabled ? ' ui-grid-selection-checkbox-disabled' : ''}"></span></span>`;
+    return `<span class="ui-grid-selection-row-header-buttons" role="checkbox"${checked ? ' aria-checked="true"' : ' aria-checked="false"'}${disabled ? ' aria-disabled="true"' : ''}><span class="ui-grid-selection-checkbox${checked ? ' ui-grid-selection-checkbox-checked' : ''}${disabled ? ' ui-grid-selection-checkbox-disabled' : ''}"></span></span>`;
   }
 
   // Framework-rendered path: emit a per-cell slot placeholder and register

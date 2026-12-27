@@ -135,6 +135,25 @@ describe('vanilla grid validate', () => {
     );
   });
 
+  it('patches a changed validation title while invalid and clears it on correction', async () => {
+    const options = baseOptions();
+    const { shadow } = await mountGrid(options);
+    const api = getApi(options);
+    const col = options.columnDefs.find((c) => c.name === 'name')!;
+    const row = options.data[0] as Row;
+    const cell = () => shadow.querySelector<HTMLElement>('.body-cell[data-row="r1"][data-column="name"]');
+    for (const value of ['', 'é', 'Valid']) {
+      const previous = row.name;
+      row.name = value;
+      await api.validate.runValidators(row, col, value, previous);
+      api.core.refresh();
+      const expected = api.validate.getTitleFormattedErrors(row, col);
+      await waitFor(() => cell()?.title === expected);
+      expect(cell()?.classList.contains('ui-grid-cell-invalid')).toBe(value !== 'Valid');
+      if (value === 'Valid') expect(cell()?.hasAttribute('title')).toBe(false);
+    }
+  });
+
   it('registers a custom validator via setValidator', async () => {
     const options = baseOptions({
       columnDefs: [

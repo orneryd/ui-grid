@@ -262,6 +262,23 @@ describe('measured expanded detail heights', () => {
     document.body.innerHTML = '';
   });
 
+  it('reuses the layout without traversing every row during measurement', async () => {
+    const { grid, el } = await mountGrid();
+    await waitFor(() => spacerOf(grid));
+    const snapshot = el.snapshot!;
+    const layout = el.displayLayout(snapshot)!;
+    expect(layout.expandedIndices).toHaveLength(0);
+    const items = snapshot.pipeline.displayItems;
+    const iterator = vi.spyOn(items, Symbol.iterator);
+    try {
+      expect(el.measureRenderedDetailRows()).toBe(false);
+      expect(iterator).not.toHaveBeenCalled();
+      expect(el.displayLayout(snapshot)).toBe(layout);
+    } finally {
+      iterator.mockRestore();
+    }
+  });
+
   it('uses rendered heights for multiple expanded rows and follows post-mount growth', async () => {
     const { grid, el, api } = await mountGrid();
     setBodyViewportHeight(grid, 240);
