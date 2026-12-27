@@ -4,17 +4,14 @@ import * as core from '@ornery/ui-grid-core';
 import {
   SORT_DIRECTIONS,
   activeGridEngineBackend,
-  buildGridRows,
   clearRustWasmGridEngine,
   clearWasmCoreModule,
 } from '@ornery/ui-grid-core';
 import {
   defineStandaloneUiGridElement,
   mountVanillaUiGrid,
-  registerVanillaUiGridRustModule,
   type GridOptions,
   type UiGridIconOverrides,
-  type UiGridRustWebModule,
   type UiGridApi,
 } from './index';
 import { createVanillaGridController } from './grid-controller';
@@ -53,7 +50,7 @@ describe('mountVanillaUiGrid integration', () => {
     }
 
     const options: GridOptions = {
-      id: 'vanilla-rust-keyboard-grid',
+      id: 'vanilla-keyboard-grid',
       enableGrouping: true,
       enableSorting: true,
       enableFiltering: true,
@@ -81,7 +78,6 @@ describe('mountVanillaUiGrid integration', () => {
     const grid = await mountVanillaUiGrid(
       target,
       options,
-      undefined,
       'ui-grid-element-vanilla-test',
     );
 
@@ -132,7 +128,6 @@ describe('mountVanillaUiGrid integration', () => {
           { name: 'status' },
         ],
       },
-      undefined,
       'ui-grid-element-vanilla-test',
     );
 
@@ -142,16 +137,6 @@ describe('mountVanillaUiGrid integration', () => {
     );
 
     expect(headers).toEqual(['Customer:name', 'Status']);
-  });
-
-  it('registers Rust/WASM bindings through the vanilla API', async () => {
-    const module: UiGridRustWebModule = {
-      default: vi.fn(async () => undefined),
-    };
-
-    await registerVanillaUiGridRustModule(module);
-    expect(module.default).toHaveBeenCalledTimes(1);
-    expect(activeGridEngineBackend()).toBe('typescript');
   });
 
   it('controller API exposes subscribe and action methods', () => {
@@ -197,56 +182,22 @@ describe('mountVanillaUiGrid integration', () => {
     enableSpy.mockRestore();
   });
 
-  it('switches to the wasm engine when a load the app started finishes', async () => {
-    const fakeRustEngine = () =>
-      core.registerRustWasmGridEngine({
-        buildPipeline(context) {
-          return {
-            visibleRows: buildGridRows(
-              context.options,
-              context.rowSize,
-              context.hiddenRowReasons,
-              context.expandedRows,
-            ),
-            displayItems: [],
-            virtualizationEnabled: false,
-            pipelineMs: 123,
-            totalItems: context.options.data.length,
-          };
-        },
-      });
-    let finishLoad: (module: object) => void = () => undefined;
-    core.setUiGridWasmPackageLoader(
-      () =>
-        new Promise((resolveLoad) => {
-          finishLoad = (module) => {
-            fakeRustEngine();
-            resolveLoad(module);
-          };
-        }),
-    );
-    const enabled = core.enableUiGridWasmEngine();
-
+  it('uses the TypeScript pipeline even when another consumer registers a WASM engine', () => {
+    const buildPipeline = vi.fn(() => { throw new Error('unexpected engine call'); });
+    core.registerRustWasmGridEngine({ buildPipeline });
+    expect(activeGridEngineBackend()).toBe('rust-wasm');
     const controller = createVanillaGridController({
-      id: 'controller-wasm-bootstrap',
-      data: [
-        { id: 'r1', name: 'Gamma' },
-        { id: 'r2', name: 'Alpha' },
-      ],
+      id: 'controller-isolation',
+      data: [{ name: 'Gamma' }, { name: 'Alpha' }],
       columnDefs: [{ name: 'name' }],
       enableSorting: true,
       enableFiltering: true,
     });
-    expect(controller.getSnapshot().pipeline.pipelineMs).not.toBe(123);
-
-    finishLoad({});
-    await enabled;
-    await waitFor(() => {
-      const snapshot = controller.getSnapshot();
-      return activeGridEngineBackend() === 'rust-wasm' && snapshot.pipeline.pipelineMs === 123
-        ? snapshot
-        : null;
-    });
+    controller.sortColumn('name', SORT_DIRECTIONS.asc);
+    expect(controller.getSnapshot().pipeline.visibleRows.map(row => row.entity.name)).toEqual(['Alpha', 'Gamma']);
+    controller.setFilter('name', 'Gamma');
+    expect(controller.getSnapshot().pipeline.visibleRows.map(row => row.entity.name)).toEqual(['Gamma']);
+    expect(buildPipeline).not.toHaveBeenCalled();
   });
 
   it('applies overridable SVG icons for controls', async () => {
@@ -265,7 +216,6 @@ describe('mountVanillaUiGrid integration', () => {
     const grid = await mountVanillaUiGrid(
       target,
       options,
-      undefined,
       'ui-grid-element-vanilla-test',
     );
     const overrides: UiGridIconOverrides = {
@@ -307,7 +257,6 @@ describe('mountVanillaUiGrid integration', () => {
     const grid = await mountVanillaUiGrid(
       target,
       options,
-      undefined,
       'ui-grid-element-vanilla-test',
     );
 

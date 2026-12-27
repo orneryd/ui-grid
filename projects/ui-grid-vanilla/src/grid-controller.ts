@@ -14,12 +14,9 @@ import {
   createGridApi,
   createGridRestoreMutationPlan,
   setGridTreeRowExpandedCommand,
-  defaultGridEngine,
+  buildGridPipeline,
   expandAllGridRowsCommand,
   expandAllGridTreeRowsCommand,
-  initWasmCore,
-  getConfiguredUiGridWasmAssetBase,
-  getWasmCoreInitializationState,
   findGridRowById as coreFindGridRowById,
   formatGridCellDisplayValue,
   getCellValue,
@@ -140,7 +137,7 @@ import {
   type GroupItem,
   type SortState,
   type UiGridApi,
-} from '@ornery/ui-grid-core';
+} from '@ornery/ui-grid-core/typescript';
 
 /**
  * Complete grid save state — an alias of the public `GridSavedState` so the
@@ -689,7 +686,7 @@ export class VanillaGridController {
    */
   refreshData(data: readonly GridRecord[]): void {
     this.options = { ...this.options, data };
-    this.pipeline = defaultGridEngine.buildPipeline({
+    this.pipeline = buildGridPipeline({
       options: this.options,
       columns: this.visibleColumns,
       activeFilters: this.activeFilters,
@@ -1871,7 +1868,6 @@ export class VanillaGridController {
   }
 
   private refresh(): void {
-    this.maybeEnableWasmEngine();
 
     const orderedColumns = orderVisibleColumns(this.options.columnDefs, this.columnOrder);
     const applyWidthOverrides = (columns: GridColumnDef[]): GridColumnDef[] =>
@@ -1926,7 +1922,7 @@ export class VanillaGridController {
       }
     }
 
-    this.pipeline = defaultGridEngine.buildPipeline({
+    this.pipeline = buildGridPipeline({
       options: this.options,
       columns: this.visibleColumns,
       activeFilters: this.activeFilters,
@@ -1958,31 +1954,6 @@ export class VanillaGridController {
     }
 
     this.emit();
-  }
-
-  private awaitingWasmEngine = false;
-
-  // WASM is opt-in (#7396). The grid starts a load only when the app set a
-  // WASM asset base; otherwise it waits for a load the app started. Either
-  // way it refreshes once WASM is ready so it switches engines.
-  private maybeEnableWasmEngine(): void {
-    const state = getWasmCoreInitializationState();
-    const optedIn = state === 'loading' || (state === 'idle' && getConfiguredUiGridWasmAssetBase() !== null);
-    if (this.awaitingWasmEngine || !optedIn) {
-      return;
-    }
-
-    this.awaitingWasmEngine = true;
-    void initWasmCore()
-      .then((ready) => {
-        this.awaitingWasmEngine = false;
-        if (ready && !this.disposed) {
-          this.refresh();
-        }
-      })
-      .catch(() => {
-        this.awaitingWasmEngine = false;
-      });
   }
 
   private emit(): void {
@@ -2113,7 +2084,7 @@ export class VanillaGridController {
       let lastResult = this.pipeline;
 
       for (let index = 0; index < loops; index += 1) {
-        lastResult = defaultGridEngine.buildPipeline({
+        lastResult = buildGridPipeline({
           options: this.options,
           columns: this.visibleColumns,
           activeFilters: this.activeFilters,
@@ -2607,8 +2578,6 @@ export class VanillaGridController {
   }
 }
 
-// Singular group-row suffixes for the bundled locales' plurals, kept out of the
-// locale label set so it matches the WASM engine's.
 const SELECTION_COLUMN = 'selectionRowHeaderCol';
 
 const GROUP_ROW_SUFFIX_ONE: Readonly<Record<string, string>> = {

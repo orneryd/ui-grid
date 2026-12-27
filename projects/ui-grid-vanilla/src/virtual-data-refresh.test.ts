@@ -16,7 +16,7 @@ it('updates accessible row count and virtual scroll height when data length chan
     id: 'virtual-data-refresh', data: rows.slice(0, 50), rowIdentity: row => String(row.id),
     columnDefs: [{ name: 'name' }], rowHeight: 40,
     enableVirtualization: true, virtualizationThreshold: 1,
-  }, undefined, 'coverage-virtual-data-grid');
+  }, 'coverage-virtual-data-grid');
   const root = grid.shadowRoot!;
   const frame = root.querySelector<HTMLElement>('[role="grid"]')!;
   const viewport = root.querySelector<HTMLElement>('.grid-body-viewport')!;

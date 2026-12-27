@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { clearRustWasmGridEngine, initWasmCore } from '@ornery/ui-grid-core';
 
 import {
   mountVanillaUiGrid,
@@ -87,7 +86,7 @@ async function mountGrid(options: GridOptions): Promise<{
   shadow: ShadowRoot;
 }> {
   const target = document.getElementById('app')!;
-  const grid = await mountVanillaUiGrid(target, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(target, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-column="name"]'));
   return { grid, shadow };
@@ -116,7 +115,6 @@ describe('cell selection state retention', () => {
     document.body.innerHTML = '<div id="app"></div>';
   });
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.innerHTML = '';
   });
 
@@ -245,7 +243,6 @@ describe('row selection + expand patch correctness', () => {
     document.body.innerHTML = '<div id="app"></div>';
   });
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.innerHTML = '';
   });
 
@@ -404,8 +401,7 @@ describe('row selection + expand patch correctness', () => {
     expect(cellIn(shadow, 'r2', 'name').classList.contains('ui-grid-cell-invalid')).toBe(false);
   });
 
-  it('keeps selection and expansion clicks independent with WASM active', async () => {
-    await initWasmCore();
+  it('keeps selection and expansion clicks independent with generated row IDs', async () => {
     const options = selectionExpandOptions();
     options.rowIdentity = undefined;
     const { shadow } = await mountGrid(options);

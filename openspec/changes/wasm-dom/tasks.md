@@ -22,3 +22,10 @@
 - [x] 4.1 Load the packaged renderer on demand from the Pages base path.
 - [x] 4.2 Document the architecture, edit sequence and complete public API with a runnable example.
 - [x] 4.3 Verify the built site, retries, custom cells, navigation, mobile layout and teardown in browsers.
+
+## 5. Vanilla isolation and browser parity
+
+- [x] 5.1 Remove the vanilla engine option and verify the direct TypeScript pipeline.
+- [x] 5.2 Inventory the vanilla surface and run its browser scenarios on all three engines.
+- [x] 5.3 Compare paired data, layout, styling and interactions including combinations.
+- [ ] 5.4 Close remaining feature and rendering gaps against vanilla.

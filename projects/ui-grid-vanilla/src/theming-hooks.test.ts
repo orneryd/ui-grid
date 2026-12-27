@@ -35,7 +35,6 @@ describe('theming hooks', () => {
           api = registered as UiGridApi;
         },
       },
-      undefined,
       'ui-grid-element-theming-test',
     );
     await waitFor(() => api);

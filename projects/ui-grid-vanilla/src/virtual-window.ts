@@ -1,4 +1,4 @@
-import type { DisplayItem } from '@ornery/ui-grid-core';
+import type { DisplayItem } from '@ornery/ui-grid-core/typescript';
 
 /**
  * Virtual-window math for the body region.

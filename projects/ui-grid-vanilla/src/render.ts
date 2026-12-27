@@ -22,7 +22,7 @@ import {
   type GridOptions,
   type GridRecord,
   type GridRow,
-} from '@ornery/ui-grid-core';
+} from '@ornery/ui-grid-core/typescript';
 import type { GridControllerSnapshot } from './grid-controller';
 import {
   cellSlotNameForRow,

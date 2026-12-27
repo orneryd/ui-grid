@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DisplayItem } from '@ornery/ui-grid-core';
+import type { DisplayItem } from '@ornery/ui-grid-core/typescript';
 
 import {
   DEFAULT_EXPANDABLE_ROW_HEIGHT,

@@ -85,40 +85,9 @@ For a framework-free WASM grid, go to [Standalone WASM web component](#standalon
 npm install @ornery/ui-grid
 ```
 
-### Optional computation engine for the standard grid
+### Choosing a renderer
 
-The standard grid runs on its TypeScript engine. The Rust/WASM engine is optional and
-loads only when your app asks for it. To load it through your bundler, install
-it and enable it once at startup:
-
-```bash
-npm install @ornery/ui-grid-wasm
-```
-
-```typescript
-import { enableUiGridWasmEngine } from '@ornery/ui-grid-core/wasm';
-
-void enableUiGridWasmEngine();
-```
-
-Grids switch to WASM when it is ready. No `angular.json` asset entry or
-`dist/ui-grid-wasm-web` copy is needed, and applications should not register
-the TypeScript pipeline as a WASM engine. Apps that never import
-`@ornery/ui-grid-core/wasm` don't bundle the WASM package.
-
-For an unbundled deployment that hosts the web-target WASM files separately,
-configure their asset root before mounting a grid. This also opts in:
-
-```typescript
-import { setUiGridWasmAssetBase } from '@ornery/ui-grid';
-
-setUiGridWasmAssetBase('https://cdn.example.com/ui-grid-assets/');
-```
-
-The configured root must contain
-`dist/ui-grid-wasm-web/ui_grid_wasm.js` and its adjacent
-`ui_grid_wasm_bg.wasm`. If WASM initialization is unavailable, the grid remains
-functional through its TypeScript fallback.
+The standard `<ui-grid-element>` uses the TypeScript pipeline. Its mount helper accepts a target, options and an optional tag name. Remove any third-argument engine module or `undefined` placeholder when migrating. For a Rust-rendered grid, install the [standalone web component](docs/wasm.md) and send scalar updates to `<ui-grid-wasm>`.
 
 ### Angular Component
 

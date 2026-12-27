@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { clearRustWasmGridEngine } from '@ornery/ui-grid-core';
 
 import { mountVanillaUiGrid, type GridOptions, type VanillaUiGridElement } from './index';
 import { formatPaginationRangeLabel } from './pagination-range-label';
@@ -42,7 +41,6 @@ function paginationLabel(grid: VanillaUiGridElement): string | null {
 
 describe('pager range label', () => {
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.replaceChildren();
   });
 
@@ -58,7 +56,6 @@ describe('pager range label', () => {
         ],
         2,
       ),
-      undefined,
       TAG,
     );
     await waitFor(() => grid.shadowRoot?.querySelector('ui-grid-pagination'));

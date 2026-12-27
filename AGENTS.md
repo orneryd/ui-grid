@@ -1,6 +1,6 @@
 # UI Grid — Agent Instructions
 
-Web data grid with a framework-neutral TypeScript core, Angular, React, SolidJS, and a vanilla web component. The standard grid can use `@ornery/ui-grid-wasm`. The standalone grid includes its own compiled renderer.
+Web data grid with a framework-neutral TypeScript core, Angular, React, SolidJS, and a vanilla web component. The standard grid uses the TypeScript entry of core. The standalone grid includes its own compiled renderer.
 
 ## Architecture
 
@@ -24,6 +24,7 @@ npm run build                # Full production build (wasm + react + vanilla + a
 npm run build:core           # Build @ornery/ui-grid-core (tsup)
 npm run build:library        # Build core + vanilla + wasm + Angular library (ng-packagr)
 npm run build:pages          # GitHub Pages production build, including standalone WASM
+npm run test:parity         # After building both grids, compare their browser output
 npm run test:pages           # Exercise built docs after installing package test dependencies and browsers
 npm run test:vanilla-wasm    # Independent package, coverage and browser verification
 npm test                     # All test suites
@@ -71,7 +72,7 @@ Interactive state that survives `setOptions`: sort, filters, expanded rows, sele
 - Test files: `*.test.ts` / `*.test.tsx` colocated with source
 - Shadow DOM testing: query via `el.shadowRoot.querySelector()`
 - jsdom lacks `adoptedStyleSheets` — polyfilled in test-setup files
-- The standard grid consumes `@ornery/ui-grid-wasm`. The standalone package verifies its own compiled assets against `vendor/manifest.json`. See `docs/wasm.md` for the two contracts.
+- The standard element imports `@ornery/ui-grid-core/typescript`. Only direct core consumers can opt into the separate bridge. The standalone package verifies its own compiled assets against `vendor/manifest.json`. See `docs/wasm.md` for the two contracts.
 
 ## Do NOT
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { GRID_CORE_CSS } from '@ornery/ui-grid-core';
+import { GRID_CORE_CSS } from '@ornery/ui-grid-core/typescript';
 import { mountVanillaUiGrid, type UiGridApi } from './index';
 
 async function waitFor<T>(resolve: () => T | null | undefined, timeoutMs = 5000): Promise<T> {
@@ -35,7 +35,6 @@ describe('virtual row height', () => {
           api = registered as UiGridApi;
         },
       },
-      undefined,
       'ui-grid-element-row-height-test',
     );
     await waitFor(() => api);

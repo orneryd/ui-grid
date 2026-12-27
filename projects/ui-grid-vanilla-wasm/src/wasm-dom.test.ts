@@ -54,7 +54,7 @@ describe('WASM grid host', () => {
       ['editable', '', '', false],
       ['pageSize', '', '', 0],
       ['title', '', '', 'false'],
-      ['title', '', '', 'UI Grid'],
+      ['title', '', '', 'Data grid'],
       ['cell', 'r1', 'name', null],
     ]);
     expect(frames).toHaveLength(1);
@@ -201,6 +201,70 @@ describe('WASM keyboard, resize and scroll bindings', () => {
     return { grid, root, handle, pointer, key };
   }
 
+  it('starts an editor on a printable key, F2 or double click and forwards select all', () => {
+    const { grid, root, key } = controls();
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    const input = cell.querySelector('input')!;
+    cell.classList.add('body-cell', 'is-editable');
+    expect(key(cell, 'x')).toBe(false);
+    expect(input.value).toBe('x');
+    expect(root.activeElement).toBe(input);
+    expect(key(cell, 'F2')).toBe(false);
+    cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(key(cell, 'a', { ctrlKey: true })).toBe(false);
+    expect(set.mock.calls).toEqual([
+      ['beginEdit', 'r1', 'name', null],
+      ['beginEdit', 'r1', 'name', null],
+      ['beginEdit', 'r1', 'name', null],
+      ['selectAll', '', '', true],
+    ]);
+    grid.dispose();
+  });
+
+  it.each([
+    ['Enter', false, 'ArrowDown'],
+    ['Enter', true, 'ArrowUp'],
+    ['Tab', true, 'Shift+Tab'],
+    ['Tab', false, 'Tab'],
+  ] as const)(
+    'commits and forwards %s with shift %s before opening the next editor',
+    (press, shiftKey, direction) => {
+      const { grid, root, key } = controls();
+      const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+      cell.classList.add('cell-editing');
+      const input = cell.querySelector('input')!;
+      input.focus();
+      input.value = 'new';
+      const next = cell.cloneNode(true) as HTMLElement;
+      next.className = 'is-editable cell-focused';
+      next.dataset.col = 'team';
+      cell.after(next);
+      expect(key(input, press, { shiftKey })).toBe(false);
+      expect(root.activeElement).toBe(next.querySelector('input'));
+      expect(set.mock.calls).toEqual([
+        ['navigate', 'r1', 'name', direction],
+        ['beginEdit', 'r1', 'team', null],
+      ]);
+      grid.dispose();
+    },
+  );
+
+  it('forwards pin and shift selection to their renderer methods', () => {
+    const { grid, root } = controls();
+    const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;
+    cell.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    const header = root.querySelector<HTMLElement>('[data-col=name]')!;
+    header.classList.add('header-cell');
+    header.innerHTML =
+      '<div class="pin-control"><button class="pin-trigger" data-action="unpin"></button><div class="pin-menu"></div></div>';
+    header.querySelector('button')!.click();
+    expect(set.mock.calls).toEqual([
+      ['selectRange', 'r1', 'name', null],
+      ['pin', '', 'name', 'none'],
+    ]);
+    grid.dispose();
+  });
+
   it('ignores secondary buttons, unrelated controls and a second drag', () => {
     const { grid, root, handle, pointer } = controls();
     handle.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -330,6 +394,7 @@ describe('WASM keyboard, resize and scroll bindings', () => {
     key(cell, 'ArrowDown', { altKey: true });
     key(cell, 'ArrowUp', { ctrlKey: true });
     expect(set.mock.calls).toEqual([
+      ['cancelEdit', 'r1', 'name', null],
       ['navigate', 'r1', 'name', 'Ctrl+Home'],
       ['navigate', 'r1', 'name', 'Shift+Tab'],
     ]);

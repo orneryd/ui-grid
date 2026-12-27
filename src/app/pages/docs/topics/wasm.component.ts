@@ -43,15 +43,15 @@ grid.flush();`;
   protected readonly operations = [
     [
       'set',
-      'title, locale, virtual, filtering, editable, details, rowHeight, detailHeight, reserve, cancelRow, clear, save, restore',
+      'title, locale, virtual, filtering, grouping, editable, details, rowHeight, detailHeight, reserve, cancelRow, clear, save, restore',
     ],
     [
       'header',
-      'column, type, sort, group, move, pin, width, resizing, resizable, resizeStart, resizeTo, resizeStop, resizeCancel, resizeKey, fit, fitMore',
+      'column, type, sort, group, move, drop, moving, pinning, pin, width, resizing, resizable, resizeStart, resizeTo, resizeStop, resizeCancel, resizeKey, fit, fitMore',
     ],
-    ['row', 'parent, tree, detail, measure, select'],
+    ['row', 'parent, tree, detail, measure, select, selectRange, selectAll, rowState'],
     ['cell', 'cell, select, navigate'],
-    ['editor', 'edit, required, minLength, maxLength'],
+    ['editor', 'beginEdit, cancelEdit, edit, required, minLength, maxLength'],
     ['filter', 'filter'],
     ['group', 'collapse'],
     ['pager', 'page, pageSize, previous, next, externalTotal'],

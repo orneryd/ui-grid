@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      '@ornery/ui-grid-core/typescript': path.resolve(__dirname, '../../ui-grid-core/src/typescript.ts'),
       '@ornery/ui-grid-core': path.resolve(__dirname, '../../ui-grid-core/src/index.ts'),
     },
   },

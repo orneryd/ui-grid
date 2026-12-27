@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { SORT_DIRECTIONS, clearRustWasmGridEngine } from '@ornery/ui-grid-core';
+import { SORT_DIRECTIONS } from '@ornery/ui-grid-core/typescript';
 
 import {
   createVanillaGridController,
@@ -70,7 +70,7 @@ async function mountGrid(options: GridOptions): Promise<{
   shadow: ShadowRoot;
 }> {
   const target = document.getElementById('app')!;
-  const grid = await mountVanillaUiGrid(target, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(target, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-row="r1"]'));
   return { grid, shadow };
@@ -82,7 +82,6 @@ describe('vanilla grid saveState', () => {
   });
 
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.innerHTML = '';
   });
 

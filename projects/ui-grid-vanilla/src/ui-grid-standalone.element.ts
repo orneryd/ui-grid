@@ -7,7 +7,7 @@ import {
   type GridRecord,
   type GridRow,
   type GroupItem,
-} from '@ornery/ui-grid-core';
+} from '@ornery/ui-grid-core/typescript';
 import {
   FrameworkSlotBridge,
   type FrameworkRenderedSlotsConfig,

@@ -39,7 +39,6 @@ describe('framework slot updates', () => {
           api = registered as UiGridApi;
         },
       },
-      undefined,
       tag,
     );
     await waitFor(() => api);

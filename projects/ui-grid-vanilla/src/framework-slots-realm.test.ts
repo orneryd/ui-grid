@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Window } from 'happy-dom';
-import { DEFAULT_GRID_LABELS } from '@ornery/ui-grid-core';
+import { DEFAULT_GRID_LABELS } from '@ornery/ui-grid-core/typescript';
 import { FrameworkSlotBridge } from './framework-slots';
 
 describe('framework slot events across document realms', () => {

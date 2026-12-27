@@ -18,7 +18,7 @@ describe('standalone grid data refresh', () => {
       columnDefs: [{ name: 'name' }, { name: 'status' }],
       data: [{ id: 'a', name: 'Alpha', status: 'Open' }, { id: 'b', name: 'Beta', status: 'Closed' }],
       enableVirtualization: false,
-    }, undefined, 'coverage-refresh-grid');
+    }, 'coverage-refresh-grid');
     const root = grid.shadowRoot!;
     const cell = root.querySelector<HTMLElement>('[data-row="a"][data-column="name"]')!;
     expect(cell.textContent).toContain('Alpha');
@@ -42,7 +42,7 @@ describe('standalone grid data refresh', () => {
     const grid = await mountVanillaUiGrid(host, {
       id: 'coalesced-grid', data: [{ id: 'a', name: 'Initial' }],
       rowIdentity: row => String(row.id), columnDefs: [{ name: 'name' }],
-    }, undefined, 'coverage-refresh-grid');
+    }, 'coverage-refresh-grid');
     grid.setData([{ id: 'a', name: 'Intermediate' }]);
     grid.setData([{ id: 'a', name: 'Latest' }]);
     await settleFrame();
@@ -59,7 +59,7 @@ describe('standalone grid data refresh', () => {
     const grid = await mountVanillaUiGrid(host, {
       id: 'virtual-refresh', data: makeRows('old', 50), rowIdentity: row => String(row.id),
       columnDefs: [{ name: 'name' }], enableVirtualization: true, virtualizationThreshold: 1,
-    }, undefined, 'coverage-refresh-grid');
+    }, 'coverage-refresh-grid');
     expect(grid.shadowRoot?.textContent).toContain('old row 0');
     grid.setData(makeRows('new', 30));
     await settleFrame();
@@ -75,7 +75,7 @@ describe('standalone grid data refresh', () => {
       id: 'group-refresh', data: [{ id: 'a', name: 'Alpha', status: 'Open' }],
       rowIdentity: row => String(row.id), columnDefs: [{ name: 'name' }, { name: 'status' }],
       enableGrouping: true, grouping: { groupBy: ['status'] }, enableVirtualization: false,
-    }, undefined, 'coverage-refresh-grid');
+    }, 'coverage-refresh-grid');
     expect(grid.shadowRoot?.textContent).toContain('Open');
     grid.setData([{ id: 'a', name: 'Alpha', status: 'Closed' }]);
     await settleFrame();
