@@ -23,7 +23,9 @@ describe('WASM frame reconciliation', () => {
     expect(root.contains(touched)).toBe(true);
     dom.release(touched);
     expect(root.contains(touched)).toBe(false);
-    expect(Array.from(root.querySelectorAll('[data-row]'), (node) => node.getAttribute('data-row'))).toEqual(['b', 'c']);
+    expect(
+      Array.from(root.querySelectorAll('[data-row]'), (node) => node.getAttribute('data-row')),
+    ).toEqual(['b', 'c']);
   });
 
   it('restores a held row that returns to the visible window', () => {

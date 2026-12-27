@@ -13,7 +13,11 @@ interface TouchPanState {
 }
 
 /** iPadOS may present a desktop user agent while still using iOS touch scrolling. */
-export function needsTouchPan(userAgent: string, platform: string, maxTouchPoints: number): boolean {
+export function needsTouchPan(
+  userAgent: string,
+  platform: string,
+  maxTouchPoints: number,
+): boolean {
   return /iPad|iPhone|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
 }
 
@@ -36,10 +40,17 @@ export function bindTouchPan(view: HTMLElement): () => void {
     }
     const touch = event.touches[0];
     state = {
-      id: touch.identifier, x: touch.clientX, y: touch.clientY,
-      left: view.scrollLeft, top: view.scrollTop,
-      previousX: touch.clientX, previousY: touch.clientY, time: performance.now(),
-      velocityX: 0, velocityY: 0, moved: false,
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+      left: view.scrollLeft,
+      top: view.scrollTop,
+      previousX: touch.clientX,
+      previousY: touch.clientY,
+      time: performance.now(),
+      velocityX: 0,
+      velocityY: 0,
+      moved: false,
     };
   };
   const move = (event: TouchEvent) => {
@@ -66,10 +77,12 @@ export function bindTouchPan(view: HTMLElement): () => void {
     view.scrollTop = state.top - dy;
   };
   const end = (event: TouchEvent) => {
-    if (!state || !Array.from(event.changedTouches).some((touch) => touch.identifier === state!.id)) return;
+    if (!state || !Array.from(event.changedTouches).some((touch) => touch.identifier === state!.id))
+      return;
     const ended = state;
     state = undefined;
-    if (!ended.moved || event.type === 'touchcancel' || performance.now() - ended.time > 100) return;
+    if (!ended.moved || event.type === 'touchcancel' || performance.now() - ended.time > 100)
+      return;
     let velocityX = Math.max(-2, Math.min(2, ended.velocityX));
     let velocityY = Math.max(-2, Math.min(2, ended.velocityY));
     let last = performance.now();
@@ -85,9 +98,10 @@ export function bindTouchPan(view: HTMLElement): () => void {
       const friction = Math.pow(0.94, elapsed / 16);
       velocityX *= friction;
       velocityY *= friction;
-      animation = Math.max(Math.abs(velocityX), Math.abs(velocityY)) > 0.02
-        ? requestAnimationFrame(tick)
-        : undefined;
+      animation =
+        Math.max(Math.abs(velocityX), Math.abs(velocityY)) > 0.02
+          ? requestAnimationFrame(tick)
+          : undefined;
     };
     animation = requestAnimationFrame(tick);
   };
