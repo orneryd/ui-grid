@@ -523,7 +523,9 @@ export function defineWasmGrid(
       if (target) this.viewport.scrollTop = Number(target);
       this.templates.project(this.root);
       this.observeLayout();
+      const load = this.root.firstElementChild?.getAttribute('data-load');
       this.dispatchEvent(new Event('grid-render'));
+      if (load && !this.disposed) this.notify('loadMore', '', '', load);
     }
   }
   customElements.define(name, Grid);
