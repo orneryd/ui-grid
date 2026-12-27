@@ -73,3 +73,5 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Paired | Sorted combination 7 template detail selection edit | Pass | Pass | Pass |
 | Paired | CSV import with quoted values, sort and selected export with a custom separator | Pass | Pass | Pass |
 | Paired | Infinite scroll down, completion, upward request and retained rows | Pass | Pass | Pass |
+| Paired | Async row save feedback, failure and retry | Pass | Pass | Pass |
+| Paired | French locale with filtering, pagination and sorting | Pass | Pass | Pass |
