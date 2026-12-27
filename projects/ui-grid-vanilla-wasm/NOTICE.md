@@ -1,6 +1,6 @@
 # Bundled components
 
-The renderer and generated bindings come from [orneryd/uiGrid](https://github.com/orneryd/uiGrid/tree/d0d0b29b28bb9aee4fd8a50d4af04b0e3ffe3488/crates/ui-grid-dom), under the MIT license. See LICENSE.md.
+The renderer and generated bindings come from [orneryd/uiGrid](https://github.com/orneryd/uiGrid/tree/b9759feaaf58139fb818276559a7f23b24668484/crates/ui-grid-dom), under the MIT license. See LICENSE.md.
 
 The browser host bundles ContextBinding from @ornery/web-components 4.0.3 (MIT, timothyswt@gmail.com) and morphdom 2.7.8 (MIT).
 

@@ -47,12 +47,16 @@ describe('WASM grid host', () => {
     const grid = mount();
     grid.setAttribute('data-editable', 'false');
     grid.setAttribute('data-pagesize', '0');
+    grid.setAttribute('data-checkboxwidth', '36');
+    grid.removeAttribute('data-checkboxwidth');
     grid.setAttribute('data-title', '%22false%22');
     grid.removeAttribute('data-title');
     grid.set('cell', 'r1', 'name', null);
     expect(set.mock.calls).toEqual([
       ['editable', '', '', false],
       ['pageSize', '', '', 0],
+      ['checkboxWidth', '', '', 36],
+      ['checkboxWidth', '', '', 0],
       ['title', '', '', 'false'],
       ['title', '', '', 'Data grid'],
       ['cell', 'r1', 'name', null],
@@ -448,6 +452,23 @@ describe('standalone component isolation', () => {
     ]);
     cell.remove();
     expect(() => cell.set('select')).toThrow('Component needs a grid');
+    grid.dispose();
+  });
+
+  it('routes keyboard activation of a selection cell to its row API', () => {
+    const grid = mount();
+    render.mockReturnValueOnce(
+      '<div><div class="viewport"><ui-grid-wasm-row data-row="a"><ui-grid-wasm-cell role="gridcell" data-checkbox data-col="selectionRowHeaderCol" tabindex="0"></ui-grid-wasm-cell></ui-grid-wasm-row></div></div>',
+    );
+    grid.flush();
+    const cell = grid.shadowRoot!.querySelector('ui-grid-wasm-cell')!;
+    for (const key of [' ', 'Enter']) {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key });
+      cell.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(set).toHaveBeenLastCalledWith('checkKey', 'a', 'selectionRowHeaderCol', null);
+    }
+    expect(set).toHaveBeenCalledTimes(2);
     grid.dispose();
   });
 

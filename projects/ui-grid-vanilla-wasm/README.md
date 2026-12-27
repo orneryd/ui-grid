@@ -4,6 +4,8 @@ Use `<ui-grid-wasm>` for a virtualized table with local sorting, filtering, grou
 
 [Try the grid in your browser](https://orneryd.github.io/ui-grid/#/docs/wasm) · [Run the complete HTML example](https://orneryd.github.io/ui-grid/wasm/orders.html) · [Architecture and API](https://github.com/orneryd/ui-grid/blob/main/docs/wasm.md)
 
+Enable row checkboxes with `data-checkboxwidth="30"` or `grid.header('checkboxWidth', '', '', 30)`. Click the header to toggle the page, Shift-click for a range or press Space on a focused checkbox. Data clicks move focus. The selection column reserves `selectionRowHeaderCol` and stays out of bulk data and CSV. Set the width to zero to remove it.
+
 ## Get started
 
 ```sh

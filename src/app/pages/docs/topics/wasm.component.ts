@@ -47,9 +47,9 @@ grid.flush();`;
     ],
     [
       'header',
-      'column, type, sort, group, move, drop, moving, pinning, pin, width, resizing, resizable, resizeStart, resizeTo, resizeStop, resizeCancel, resizeKey, fit, fitMore',
+      'column, type, checkboxWidth, toggleAll, sort, group, move, drop, moving, pinning, pin, width, resizing, resizable, resizeStart, resizeTo, resizeStop, resizeCancel, resizeKey, fit, fitMore',
     ],
-    ['row', 'parent, tree, detail, measure, select, paint, selectRange, selectAll, rowState'],
+    ['row', 'parent, tree, detail, measure, select, paint, selectRange, selectAll, checkKey, rowState'],
     ['cell', 'cell, select, navigate'],
     ['editor', 'beginEdit, cancelEdit, edit, required, minLength, maxLength'],
     ['filter', 'filter'],
