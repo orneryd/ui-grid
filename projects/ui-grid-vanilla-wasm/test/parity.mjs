@@ -32,6 +32,8 @@ const test = (name, run, options = {}) =>
           width: '176px',
           type: name === 'score' ? 'number' : 'string',
         }));
+        if (options.validate)
+          columnDefs[0].validators = { required: true, minLength: 2, maxLength: 8 };
         if (options.template) {
           customElements.define('record-label', class extends HTMLElement {});
           for (const grid of [v, w])
@@ -62,9 +64,10 @@ const test = (name, run, options = {}) =>
           enablePinning: !!options.pin,
           enableColumnMoving: !!options.move,
           rowEditWaitInterval: -1,
-          enableRowHeaderSelection: false,
+          enableRowHeaderSelection: !!options.boxes,
+          selectionRowHeaderWidth: options.boxes,
           enableRowSelection: !!options.selection,
-          enableFullRowSelection: !!options.selection,
+          enableFullRowSelection: !!options.selection && !options.boxes,
           enableSelectRowOnFocus: !!options.selection,
           multiSelect: true,
           enablePagination: !!options.page,
@@ -83,6 +86,10 @@ const test = (name, run, options = {}) =>
         w.set('rowHeight', '', '', 48);
         w.set('filtering', '', '', !!options.filter);
         w.set('grouping', '', '', !!options.group);
+        if (options.validate)
+          for (const [rule, arg] of Object.entries(columnDefs[0].validators))
+            w.editor(rule, '', 'name', arg);
+        if (options.boxes) w.header('checkboxWidth', '', '', options.boxes);
         if (options.pin) w.header('pinning', '', '', true);
         if (options.move) w.header('moving', '', '', true);
         if (options.external) w.pager('externalTotal', '', '', options.external);
@@ -485,6 +492,7 @@ test(
     ];
     for (const selector of actions) await p.locator(selector).first().click();
     await settle(p);
+    await visual(p, 'expanded detail');
     for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
       const rows = p.locator(host + ' .ui-grid-data-row');
       assert.equal(
@@ -964,4 +972,260 @@ test(
     }
   },
   { selection: true, filter: true },
+);
+
+test(
+  'Checkbox column, focus, Shift range, Space and header toggles',
+  async (p) => {
+    const hosts = ['ui-grid-element', 'ui-grid-wasm'];
+    const box = (host, n) =>
+      p.locator(host + ' .body-cell[data-column=selectionRowHeaderCol]').nth(n);
+    const check = async (ids, label) => {
+      await compare(p, all);
+      for (const host of hosts) {
+        assert.deepEqual(
+          await p
+            .locator(host + ' [role=checkbox][aria-checked=true]')
+            .evaluateAll((nodes) => nodes.map((n) => n.closest('[data-row]').dataset.row)),
+          ids,
+          label,
+        );
+        assert.equal(
+          await p.locator(host + ' .ui-grid-selection-select-all').getAttribute('aria-checked'),
+          String(ids.length === 6),
+        );
+      }
+      await visual(p, label);
+    };
+    await check([], 'checkbox initial');
+    for (const host of hosts) await box(host, 0).click();
+    await check(['r1'], 'checkbox first');
+    for (const host of hosts) await box(host, 2).click({ modifiers: ['Shift'] });
+    await check(['r1', 'r2', 'r3'], 'checkbox shift');
+    for (const host of hosts) await box(host, 1).press('Space');
+    await check(['r1', 'r3'], 'checkbox space');
+    for (const host of hosts) await p.locator(host + ' .ui-grid-selection-select-all').click();
+    await check(all, 'checkbox all');
+    for (const host of hosts) await p.locator(host + ' .ui-grid-selection-select-all').click();
+    await check([], 'checkbox clear');
+  },
+  { selection: true, boxes: 30, filter: true },
+);
+test(
+  'Checkbox width with pagination, sort, filter and custom cells',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'asc');
+      w.header('sort', '', 'score', 'asc');
+      api.core.setFilter('team', 'East');
+      w.filter('filter', '', 'team', 'East');
+    });
+    await compare(p, ['r5', 'r1']);
+    await visual(p, 'checkbox custom');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p.locator(host + ' .ui-grid-selection-select-all').click();
+    await compare(p, ['r5', 'r1']);
+    await visual(p, 'checkbox page selected');
+    await p.evaluate(() => {
+      api.pagination.nextPage();
+      w.pager('next', '', '', null);
+    });
+    await compare(p, ['r3']);
+    await visual(p, 'checkbox next page');
+  },
+  { selection: true, boxes: 46, template: true, page: 2, filter: true },
+);
+test(
+  'Checkbox navigation and left pin',
+  async (p) => {
+    await p.evaluate(() => {
+      api.pinning.pinColumn('name', 'left');
+      w.header('pin', '', 'name', 'left');
+    });
+    await compare(p, all);
+    await visual(p, 'checkbox pinned');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm']) {
+      await p
+        .locator(host + ' .body-cell')
+        .first()
+        .press('ArrowRight');
+      await settle(p);
+      assert.equal(
+        await p
+          .locator(host)
+          .evaluate(
+            (g) =>
+              g.shadowRoot.activeElement?.dataset.column ?? g.shadowRoot.activeElement?.dataset.col,
+          ),
+        'name',
+      );
+    }
+    await visual(p, 'checkbox navigate');
+  },
+  { selection: true, boxes: 30, pin: true, filter: true },
+);
+
+test(
+  'Validation feedback on empty, accented, astral and corrected values',
+  async (p) => {
+    for (const [value, invalid] of [
+      ['', true],
+      ['é', true],
+      ['😀', false],
+      ['123456789', true],
+      ['Valid', false],
+    ]) {
+      await p.evaluate(async (value) => {
+        const row = data[0],
+          col = v.options.columnDefs[0];
+        const before = row.name;
+        row.name = value;
+        await api.validate.runValidators(row, col, value, before);
+        api.core.refresh();
+        w.cell('cell', 'r1', 'name', value);
+      }, value);
+      await settle(p);
+      const labels = await p.evaluate(() =>
+        [v, w].map((g) => {
+          const c = g.shadowRoot.querySelector('.body-cell');
+          return [c.title, c.classList.contains('ui-grid-cell-invalid')];
+        }),
+      );
+      assert.equal(labels[0][1], invalid, value);
+      assert.equal(!!labels[0][0], invalid, JSON.stringify(labels));
+      assert.deepEqual(labels[1], labels[0]);
+      await visual(p, 'validation ' + value);
+    }
+  },
+  { validate: true, edit: true },
+);
+
+test(
+  'Unicode case folding, wildcard and literal filter reset',
+  async (p) => {
+    await p.evaluate(() => {
+      const names = ['Éclair', 'école', 'Équipe', '東京', '東北', 'A[b]'];
+      v.setData(data.map((r, i) => ({ ...r, name: names[i] })));
+      names.forEach((name, i) => w.cell('cell', data[i].id, 'name', name));
+    });
+    for (const [text, ids] of [
+      ['é', ['r1', 'r2', 'r3']],
+      ['東*', ['r4', 'r5']],
+      ['[b]', ['r6']],
+      ['', all],
+    ]) {
+      await p.evaluate((text) => {
+        api.core.setFilter('name', text);
+        w.filter('filter', '', 'name', text);
+      }, text);
+      await compare(p, ids);
+      await visual(p, 'Unicode ' + text);
+    }
+  },
+  { filter: true },
+);
+
+test(
+  'Checkbox-only gestures keep data clicks out of selection and preserve CSV',
+  async (p) => {
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .body-cell')
+        .nth(1)
+        .click();
+    await compare(p, all);
+    assert.equal(await p.locator('[role=checkbox][aria-checked=true]').count(), 0);
+    await visual(p, 'checkbox data focus');
+    const [v, w] = await p.evaluate(() => [
+      window.api.exporter.buildCsv('visible'),
+      window.w.exportCsv(),
+    ]);
+    assert.equal(w, v);
+  },
+  { selection: true, boxes: 30 },
+);
+
+test(
+  'JSON records bound to custom cells, sorted and exported',
+  async (p) => {
+    await p.evaluate(() => {
+      const source =
+        '[{"name":"García","score":80,"team":"North"},{"name":"<H>","score":41,"team":"West"}]';
+      api.importer.importText(source, 'json');
+      // The application owns JSON decoding. Only the row key and scalar fields cross WASM.
+      JSON.parse(source).forEach(({ name, score, team }, i) => {
+        w.push('r' + (data.length + i + 1));
+        w.push(name);
+        w.push(score);
+        w.push(team);
+      });
+      api.core.sortColumn('score', 'desc');
+      w.header('sort', '', 'score', 'desc');
+    });
+    await compare(p, ['r7', 'r8', 'r6', 'r3', 'r4', 'r1', 'r5', 'r2']);
+    await visual(p, 'JSON bound records');
+    const csv = await p.evaluate(() => [api.exporter.buildCsv('visible'), w.exportCsv()]);
+    assert.match(csv[0], /García,80,North/);
+    assert.equal(csv[0], csv[1]);
+  },
+  { importer: true, template: true },
+);
+
+test(
+  'Nested groups with filtered records and disclosure',
+  async (p) => {
+    await p.evaluate(() => {
+      api.core.setFilter('team', 'East');
+      w.filter('filter', '', 'team', 'East');
+      for (const col of ['team', 'name']) {
+        api.core.groupByColumn(col);
+        w.header('group', '', col, null);
+      }
+    });
+    await compare(p, ['r1', 'r3', 'r5']);
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      assert.equal(await p.locator(host + ' .group-row').count(), 4);
+    await visual(p, 'nested groups');
+    for (const host of ['ui-grid-element', 'ui-grid-wasm'])
+      await p
+        .locator(host + ' .group-row')
+        .nth(1)
+        .click();
+    await compare(p, ['r3', 'r5']);
+    await visual(p, 'nested collapsed');
+  },
+  { group: true, filter: true },
+);
+
+test(
+  'Deep tree with a matching grandchild, clear and manual expansion',
+  async (p) => {
+    await p.evaluate(() => {
+      v.setData([
+        { ...data[0], children: [{ ...data[1], children: [data[2]] }] },
+        ...data.slice(3),
+      ]);
+      w.row('parent', 'r3', '', 'r2');
+      api.core.setFilter('name', 'Gamma');
+      w.filter('filter', '', 'name', 'Gamma');
+    });
+    await compare(p, ['r1', 'r2', 'r3']);
+    await visual(p, 'filtered grandchild');
+    await p.evaluate(() => {
+      api.core.clearAllFilters();
+      w.filter('filter', '', 'name', '');
+    });
+    await compare(p, ['r1', 'r4', 'r5', 'r6']);
+    for (let i = 0; i < 2; i++) {
+      for (const selector of [
+        'ui-grid-element [data-action=toggle-tree]',
+        'ui-grid-wasm [data-action=tree]',
+      ])
+        await p.locator(selector).nth(i).click();
+      await settle(p);
+    }
+    await compare(p, all);
+    await visual(p, 'expanded three levels');
+  },
+  { tree: true, filter: true },
 );

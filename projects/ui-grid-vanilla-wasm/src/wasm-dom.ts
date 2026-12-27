@@ -25,6 +25,7 @@ const bindings = {
   'data-title': ['title', 'Data grid'],
   'data-pagesize': ['pageSize', 0],
   'data-moving': ['moving', false],
+  'data-checkboxwidth': ['checkboxWidth', 0],
   'data-pinning': ['pinning', false],
   'data-editable': ['editable', false],
   'data-grouping': ['grouping', true],
@@ -331,7 +332,10 @@ export function defineWasmGrid(
         editor.focus();
       } else if (event.key === ' ' || event.key === 'Enter') {
         event.preventDefault();
-        cell.click();
+        if (cell.hasAttribute('data-checkbox')) {
+          this.row('checkKey', key, column, null);
+          this.notify('checkKey', key, column, null);
+        } else cell.click();
       } else if (
         [
           'ArrowLeft',
@@ -514,7 +518,7 @@ export function defineWasmGrid(
     }
 
     private readonly schedule = (): void => {
-      if (this.isConnected && this.frame === undefined && !this.disposed)
+      if (this.frame === undefined && !this.disposed && this.isConnected)
         this.frame = requestAnimationFrame(() => this.flush());
     };
 

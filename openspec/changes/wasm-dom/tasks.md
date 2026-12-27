@@ -32,4 +32,7 @@
 - [x] 5.5 Verify drag selection, reverse traversal and deselection with filtering and sorting.
 - [x] 5.6 Exercise CSV file handling and custom cells after import in the production example.
 - [x] 5.7 Require direct browser calls for all registered vanilla methods and test event subscriptions separately.
-- [ ] 5.8 Close remaining feature and rendering gaps against vanilla.
+- [x] 5.8 Compare checkbox focus, header toggles, keyboard and range selection with pinned columns, custom cells, filters, paging and CSV.
+- [x] 5.9 Compare Unicode filtering, UTF-16 length constraints and changing validation titles across browsers.
+- [x] 5.10 Verify first-seen nested groups, three tree levels, expanded detail appearance and application-decoded JSON with custom cells.
+- [ ] 5.11 Close remaining feature and rendering gaps against vanilla.
