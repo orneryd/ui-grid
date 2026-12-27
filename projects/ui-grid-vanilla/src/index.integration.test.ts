@@ -200,6 +200,16 @@ describe('mountVanillaUiGrid integration', () => {
     expect(buildPipeline).not.toHaveBeenCalled();
   });
 
+  it('does not invoke a bridge registered by another consumer without the legacy opt-in', async () => {
+    const columnWidth = vi.fn(() => '999px');
+    core.registerWasmCoreModule({ grid_column_width_js: columnWidth });
+    const grid = await mountVanillaUiGrid(document.getElementById('app')!, {
+      id: 'bridge-isolation', data: [{ name: 'Alice' }], columnDefs: [{ name: 'name' }],
+    });
+    expect(grid.shadowRoot?.textContent).toContain('Alice');
+    expect(columnWidth).not.toHaveBeenCalled();
+  });
+
   it('applies overridable SVG icons for controls', async () => {
     const target = document.getElementById('app');
     if (!target) {

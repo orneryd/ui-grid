@@ -15,7 +15,7 @@
  * itself lives here.
  */
 
-import type { GridColumnDef, GridOptions, GridRecord } from '@ornery/ui-grid-core/typescript';
+import type { GridColumnDef, GridOptions, GridRecord } from './compat-core';
 
 /** The list passed to `static observedAttributes`. Every kebab-case name
  * that corresponds to a GridOptions field lives here. */

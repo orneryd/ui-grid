@@ -13,7 +13,7 @@
  * by the event path.
  */
 
-import { canGridMoveColumns } from '@ornery/ui-grid-core/typescript';
+import { canGridMoveColumns } from './compat-core';
 import {
   applyFocusedCellClass,
   commitAndMove,

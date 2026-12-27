@@ -25,6 +25,7 @@ export default defineConfig([
       options.alias = {
         ...options.alias,
         '@ornery/ui-grid-core/typescript': path.resolve(__dirname, '../ui-grid-core/dist/typescript.mjs'),
+        '@ornery/ui-grid-core': path.resolve(__dirname, '../ui-grid-core/dist/index.mjs'),
       };
     },
     esbuildPlugins: [scssInlineEsbuild()],

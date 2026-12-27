@@ -247,7 +247,7 @@ export default defineConfig({
 
 ### `mountVanillaUiGrid(target, options, tagName?)`
 
-Mount a grid into a target element. Returns the grid element.
+Mount a grid into a target element. Returns the grid element. The previous `mountVanillaUiGrid(target, options, wasmModule, tagName?)` form and `registerVanillaUiGridRustModule(wasmModule, input?)` remain available for the legacy core bridge. Without that explicit opt-in the grid uses TypeScript.
 
 ### `defineStandaloneUiGridElement(tagName?)`
 

@@ -17,7 +17,7 @@ import type {
   GridOptions,
   GridRow,
   GroupItem,
-} from '@ornery/ui-grid-core/typescript';
+} from './compat-core';
 import type { GridControllerSnapshot } from './grid-controller';
 import {
   gridHeaderRowCount,
