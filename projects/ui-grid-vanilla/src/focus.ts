@@ -16,7 +16,7 @@ import {
   findNextGridCell,
   type GridColumnDef,
   type GridRow,
-} from '@ornery/ui-grid-core/typescript';
+} from './compat-core';
 import type { UiGridStandaloneElement } from './ui-grid-standalone.element';
 import { displayItemHeight, displayItemTop } from './virtual-window';
 import { cssEscape } from './utils/cell-class';

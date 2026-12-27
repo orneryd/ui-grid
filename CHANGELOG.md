@@ -8,7 +8,7 @@
 
 ### Changed
 
-- The standard grid uses TypeScript exclusively. Remove the experimental module argument from `mountVanillaUiGrid(target, options, tagName?)`. See the [feature comparison](docs/wasm-parity.md) before switching to the standalone element.
+- The standard grid uses TypeScript by default and remains isolated from unrelated core engine registrations. Existing legacy module arguments and the registration helper remain supported. See the [feature comparison](docs/wasm-parity.md) before switching to the standalone element.
 
 ### Fixed
 

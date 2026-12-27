@@ -5,8 +5,8 @@ import {
 
 /**
  * Opt-in WASM engine. Loads `@ornery/ui-grid-wasm` (install it next to core)
- * for consumers of the core engine registry. The vanilla element imports
- * the dedicated TypeScript entry and remains independent of this registry.
+ * for consumers of the core engine registry. The vanilla element uses the
+ * TypeScript entry unless its legacy registration helper is explicitly called.
  */
 export async function enableUiGridWasmEngine(): Promise<void> {
   setUiGridWasmPackageLoader(async () => {

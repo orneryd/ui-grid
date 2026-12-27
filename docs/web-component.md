@@ -149,9 +149,9 @@ const grid = await mountVanillaUiGrid(document.getElementById('app'), {
 });
 ```
 
-### Migrating the mount helper
+### Mount helper compatibility
 
-Use `mountVanillaUiGrid(target, options, tagName?)`. The optional third argument now names the custom element. Remove the previous module argument and `registerVanillaUiGridRustModule` calls. This element uses the TypeScript pipeline even when another library registers an engine with core. The [standalone WASM grid](wasm.md) has its own tag and scalar API.
+Use `mountVanillaUiGrid(target, options, tagName?)` for the TypeScript default. Existing callers can continue using `mountVanillaUiGrid(target, options, wasmModule, tagName?)` or `registerVanillaUiGridRustModule(wasmModule, input?)` to opt into the legacy core bridge. A failed initializer retains the previous mount helper behavior and falls back to TypeScript. Registering an engine elsewhere does not change this grid until the legacy helper is used. The [standalone WASM grid](wasm.md) has its own tag, renderer and scalar API.
 
 ### Slot Templates
 
