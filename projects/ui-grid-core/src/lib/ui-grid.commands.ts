@@ -20,8 +20,8 @@ import {
   stringifyGridEditorValue,
   toggleGridRowExpanded,
   toggleGridTreeRowExpanded,
-} from './grid.core';
-import { PinDirection, PinnedColumnState } from './grid.core';
+} from './grid.core.typescript';
+import { PinDirection, PinnedColumnState } from './grid.core.typescript';
 import {
   GridCellPosition,
   GridColumnDef,

@@ -245,7 +245,7 @@ export default defineConfig({
 
 ## API
 
-### `mountVanillaUiGrid(target, options, wasmModule?, tagName?)`
+### `mountVanillaUiGrid(target, options, tagName?)`
 
 Mount a grid into a target element. Returns the grid element.
 

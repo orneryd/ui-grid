@@ -9,6 +9,7 @@ export const config = defineConfig({
   resolve: {
     conditions: ['browser'],
     alias: {
+      '@ornery/ui-grid-core/typescript': fileURLToPath(new URL('../ui-grid-core/src/typescript.ts', import.meta.url)),
       '@ornery/ui-grid-core': fileURLToPath(new URL('../ui-grid-core/src/index.ts', import.meta.url)),
       '@ornery/ui-grid-vanilla': fileURLToPath(new URL('../ui-grid-vanilla/src/index.ts', import.meta.url)),
     },

@@ -71,11 +71,11 @@ try {
     const get = (s) => root.querySelector(s);
     const first = () => get('[data-row]')?.dataset.row;
     check(
-      !get('img,[style],[onerror]') && get('[role=gridcell]').textContent === unsafe,
+      !get('img,[style],[onerror]') && get('ui-grid-wasm-cell').textContent === unsafe,
       'escaped HTML',
     );
     check(get('[role=grid]').ariaLabel === 'Demo' && !get('[data-action=edit]'), 'attributes');
-    check(get('[data-action=group]').textContent === '≡', 'group glyph');
+    check(get('[data-action=group] svg path').getAttribute('d').length > 0, 'group glyph');
     const multilingual = 'Mañana · 東京 · مرحبا · 🌲 & <label>';
     grid.cell('cell', 'b', 'name', multilingual);
     grid.flush();
@@ -150,6 +150,8 @@ try {
     stableCell.set('select', false);
     grid.set('editable', '', '', true);
     grid.flush();
+    grid.editor('beginEdit', 'a', 'name', null);
+    grid.flush();
     const editor = get('ui-grid-wasm-editor input');
     editor.value = 'Revised';
     editor.dispatchEvent(new Event('change', { bubbles: true }));
@@ -161,7 +163,7 @@ try {
     grid.flush();
     check(first() === 'b', 'numeric sort');
     check(
-      getComputedStyle(get('[data-col=price] button'), '::after').content.includes('↑'),
+      get('[data-col=price][aria-sort=ascending] .header-action path')?.getAttribute('d') === 'M12 5l-6 6h4v8h4v-8h4z',
       'ascending glyph',
     );
     grid.set('cell', 'a', 'price', 1);
@@ -183,7 +185,7 @@ try {
       get('[data-row=b]') && get('[data-action=tree]').ariaExpanded === 'true',
       'filtered descendant',
     );
-    check(get('[data-action=tree]').textContent === '−', 'expanded tree glyph');
+    check(get('[data-action=tree] path').getAttribute('d') === 'M7 10l5 5 5-5z', 'expanded tree glyph');
     get('[data-action=tree]').click();
     grid.flush();
     check(!get('[data-row=b]'), 'explicit collapse');
@@ -206,7 +208,7 @@ try {
     grid.set('group', '', 'name', null);
     grid.set('details', '', '', true);
     grid.flush();
-    check(get('[data-action=detail]').textContent === '↕', 'detail glyph');
+    check(get('[data-action=detail] path').getAttribute('d') === 'M10 7l5 5-5 5z', 'detail glyph');
     get('[data-action=detail]').click();
     grid.flush();
     check(get('slot[name=expandable-row-a]'), 'detail slot');
@@ -216,7 +218,7 @@ try {
     grid.append(detail);
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     check(get('.detail').offsetHeight >= 230, 'measured detail grows');
-    get('[role=gridcell]').click();
+    get('ui-grid-wasm-cell').click();
     grid.flush();
     check(get('[data-row=a]').ariaSelected === 'true', 'selection');
     grid.remove();

@@ -17,7 +17,7 @@ import type {
   GridOptions,
   GridRow,
   GroupItem,
-} from '@ornery/ui-grid-core';
+} from '@ornery/ui-grid-core/typescript';
 import type { GridControllerSnapshot } from './grid-controller';
 import {
   gridHeaderRowCount,
@@ -203,7 +203,10 @@ export function renderPatch(
         ),
       )
       .join('');
-    if (headerGrid.innerHTML !== headerHtml) {
+    // Browser serialization normalizes inert, SVG and style attributes. Comparing
+    // innerHTML with the source would remount focused menu controls on relayout.
+    if (el.headerContent !== headerHtml) {
+      el.headerContent = headerHtml;
       headerGrid.innerHTML = headerHtml;
     }
   }

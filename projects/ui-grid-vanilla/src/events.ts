@@ -13,7 +13,7 @@
  * by the event path.
  */
 
-import { canGridMoveColumns } from '@ornery/ui-grid-core';
+import { canGridMoveColumns } from '@ornery/ui-grid-core/typescript';
 import {
   applyFocusedCellClass,
   commitAndMove,
@@ -64,6 +64,8 @@ function closePinMenu(el: UiGridStandaloneElement, root: ShadowRoot, restoreTrig
   if (!columnName) return;
 
   el.openPinMenuColumn = null;
+  // Closing in place preserves the focused trigger and invalidates the open markup.
+  el.headerContent = '';
   const headerCell = [...root.querySelectorAll<HTMLElement>('.header-cell[data-column]')].find(
     (candidate) => candidate.dataset['column'] === columnName,
   );
@@ -422,6 +424,12 @@ export function bindEvents(el: UiGridStandaloneElement): void {
     if (mouseEvent.button !== 0) return;
     const realTarget = (event.composedPath()[0] ?? event.target) as HTMLElement | null;
     if (!realTarget || !el.controller || !el.snapshot) return;
+    // WebKit blurs a focused menu item before click when pressing another item.
+    // Keep the menu alive until the click commits the chosen pin direction.
+    if (realTarget.closest('.pin-menu [role="menuitem"]')) {
+      event.preventDefault();
+      return;
+    }
     // Don't interfere with column resize / actions / editor / anything in
     // the header or filter row.
     if (realTarget.closest('.column-resizer')) return;

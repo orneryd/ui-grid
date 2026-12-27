@@ -1,0 +1,59 @@
+// Compile the same theme rules as the standard element without importing its runtime.
+@use '../../ui-grid-core/src/lib/styles/tokens';
+@use '../../ui-grid-core/src/lib/styles/inherit';
+@use '../../ui-grid-core/src/lib/styles/frame';
+@use '../../ui-grid-core/src/lib/styles/grid-table';
+@use '../../ui-grid-core/src/lib/styles/header-cell';
+@use '../../ui-grid-core/src/lib/styles/filter-cell';
+@use '../../ui-grid-core/src/lib/styles/body-cell';
+@use '../../ui-grid-core/src/lib/styles/group-row';
+@use '../../ui-grid-core/src/lib/styles/virtualization';
+@use '../../ui-grid-core/src/lib/styles/alignment';
+@use '../../ui-grid-core/src/lib/styles/empty-state';
+@use '../../ui-grid-core/src/lib/styles/pagination';
+@use '../../ui-grid-core/src/lib/styles/utilities';
+@use '../../ui-grid-core/src/lib/styles/selection';
+@use '../../ui-grid-core/src/lib/styles/row-edit';
+@use '../../ui-grid-core/src/lib/styles/validate';
+
+@use '../../ui-grid-core/src/lib/styles/body-grid';
+
+// Mixin-only partials: emit class-based rules for the grid shell shadow DOM.
+@include filter-cell.rules;
+@include group-row.rules;
+@include pagination.rules;
+
+.line.group {
+  display: grid;
+  align-items: stretch;
+}
+.line.group > [role=gridcell] {
+  grid-column: 1 / -1;
+}
+.group-row {
+  padding-inline-start: 10px;
+  height: 100%;
+}
+.group-row .group-disclosure-icon {
+  @include group-row.toggle-icon;
+  @include group-row.disclosure-icon;
+}
+
+.frame > .grid-table {
+  height: calc(100% + 2px);
+}
+.pagination-button {
+  @include pagination.button-shadow;
+}
+.pagination-button[aria-disabled='true'] {
+  @include pagination.button-disabled;
+}
+.pagination-icon {
+  @include pagination.icon;
+}
+.pagination-size select {
+  @include pagination.size-select-shadow;
+}
+.frame.grid-frame {
+  grid-template-rows: minmax(0, 1fr);
+}

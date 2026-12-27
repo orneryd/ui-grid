@@ -1,7 +1,7 @@
 {
   "name": "@ornery/ui-grid-vanilla",
   "version": "5.0.5",
-  "description": "Vanilla DOM wrapper for the Rust/WASM-backed @ornery/ui-grid-core custom element",
+  "description": "Framework-neutral UI Grid web component with a TypeScript data pipeline",
   "license": "MIT",
   "repository": {
     "type": "git",

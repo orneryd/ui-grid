@@ -51,6 +51,16 @@ try {
       await cell.waitFor();
       await page.locator('.count', { hasText: '100 rows loaded' }).waitFor();
       assert.deepEqual(downloads, [[base + 'wasm/renderer.wasm', 200]]);
+      await page.evaluate(() => document.fonts.ready);
+      const labels = grid.locator('.header-label');
+      assert.equal(await labels.count(), 5);
+      assert.deepEqual(
+        await labels.evaluateAll((nodes) =>
+          nodes.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent),
+        ),
+        [],
+        'Clipped headings',
+      );
       assert.equal(await page.locator('figure').count(), 2);
       assert.equal(await page.locator('.docs-table tbody tr').count(), 9);
       if (process.env.PAGES_SHOTS && engine === 'chromium') {
@@ -74,10 +84,10 @@ try {
       await page.waitForFunction(() => {
         const cells = document
           .querySelector('ui-grid-wasm')
-          .shadowRoot.querySelectorAll('[role=gridcell][data-col=city]');
+          .shadowRoot.querySelectorAll('ui-grid-wasm-cell[data-col=city]');
         return cells.length > 0 && [...cells].every((c) => c.textContent === 'Phoenix');
       });
-      await grid.locator('[role=gridcell][data-col=city]').first().waitFor();
+      await grid.locator('ui-grid-wasm-cell[data-col=city]').first().waitFor();
       const handle = grid.locator('[data-col=order] [role=separator]');
       const width = Number(await handle.getAttribute('aria-valuenow'));
       await handle.press('ArrowRight');
@@ -90,7 +100,7 @@ try {
       await page.getByRole('button', { name: '1,000,000', exact: true }).click();
       assert.equal(await old.evaluate((el) => el.shadowRoot.childElementCount), 0);
       await page.waitForFunction(() =>
-        document.querySelector('ui-grid-wasm')?.shadowRoot?.querySelector('[role=gridcell]'),
+        document.querySelector('ui-grid-wasm')?.shadowRoot?.querySelector('ui-grid-wasm-cell'),
       );
       if (engine === 'chromium') {
         await page

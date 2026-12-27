@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { UiGridApi } from '@ornery/ui-grid-core';
+import type { UiGridApi } from '@ornery/ui-grid-core/typescript';
 import { createVanillaGridController } from './grid-controller';
 
 afterEach(() => { document.body.innerHTML = ''; });

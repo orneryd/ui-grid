@@ -13,7 +13,7 @@ import {
   GridValidatorMessageFn,
   PinDirection,
   gridI18n,
-} from './grid.core';
+} from './grid.core.typescript';
 
 type Listener<Args extends unknown[]> = (...args: Args) => void;
 

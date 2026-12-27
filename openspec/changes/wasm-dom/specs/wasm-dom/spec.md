@@ -68,3 +68,23 @@ The documentation SHALL demonstrate the standalone renderer and explain the comp
 
 - **WHEN** the visitor navigates away before the last batch
 - **THEN** the demo stops ingesting rows and releases its grid
+
+### Requirement: Independent vanilla renderer
+
+The standard web component SHALL depend on the TypeScript pipeline and operate independently of WebAssembly.
+
+#### Scenario: Load the vanilla package alone
+
+- **WHEN** the standard grid is installed, built and mounted
+- **THEN** its declarations and browser, CommonJS and ESM dependency graphs exclude the WASM engine
+- **AND** a separate direct core consumer selecting a different engine cannot change the standard grid pipeline
+
+### Requirement: Observable browser parity
+
+The two browser packages SHALL show the same values, layout, styling and interaction results in the paired scenarios. Internal markup may differ.
+
+#### Scenario: Compare a combination of enabled features
+
+- **WHEN** both grids use the same dataset, dimensions, options and actions
+- **THEN** the expected records and visible selection match
+- **AND** visual cases compare the complete unmasked grid at the same browser coordinates with zero differing pixels

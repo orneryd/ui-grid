@@ -5,6 +5,8 @@ on:
     branches: [main, 'release/**']
     paths:
       - 'projects/ui-grid-vanilla-wasm/**'
+      - 'projects/ui-grid-vanilla/**'
+      - 'projects/ui-grid-core/**'
       - 'docs/wasm.md'
       - 'src/app/pages/docs/**'
       - 'src/app/app.html'
@@ -23,6 +25,8 @@ on:
     branches: [main]
     paths:
       - 'projects/ui-grid-vanilla-wasm/**'
+      - 'projects/ui-grid-vanilla/**'
+      - 'projects/ui-grid-core/**'
   workflow_dispatch:
 
 permissions:
@@ -49,3 +53,5 @@ jobs:
           npm ci --legacy-peer-deps
           npm run build:pages
           npm run test:pages
+      - name: Compare the two production browser bundles
+        run: npm run test:parity

@@ -5,8 +5,8 @@ import {
 
 /**
  * Opt-in WASM engine. Loads `@ornery/ui-grid-wasm` (install it next to core)
- * and switches every grid to it once ready. Grids use the TypeScript engine
- * until then, and if loading fails.
+ * for consumers of the core engine registry. The vanilla element imports
+ * the dedicated TypeScript entry and remains independent of this registry.
  */
 export async function enableUiGridWasmEngine(): Promise<void> {
   setUiGridWasmPackageLoader(async () => {

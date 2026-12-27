@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { clearRustWasmGridEngine } from '@ornery/ui-grid-core';
 
 import {
   mountVanillaUiGrid,
@@ -116,7 +115,7 @@ async function mountEditableGrid(): Promise<{
 }> {
   const target = document.getElementById('app')!;
   const options = editableOptions();
-  const grid = await mountVanillaUiGrid(target, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(target, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-row="r1"][data-column="name"]'));
   return { grid, shadow, options };
@@ -158,7 +157,7 @@ async function mountGroupedGrid(): Promise<{
 }> {
   const target = document.getElementById('app')!;
   const options = groupedOptions();
-  const grid = await mountVanillaUiGrid(target, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(target, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-row="r2"][data-column="name"]'));
   return { grid, shadow, options };
@@ -171,7 +170,7 @@ async function mountGrid(): Promise<{
 }> {
   const target = document.getElementById('app')!;
   const options = sampleOptions();
-  const grid = await mountVanillaUiGrid(target, options, undefined, TAG);
+  const grid = await mountVanillaUiGrid(target, options, TAG);
   const shadow = await waitFor(() => grid.shadowRoot);
   await waitFor(() => shadow.querySelector('.body-cell[data-row="r1"][data-column="name"]'));
   return { grid, shadow, options };
@@ -183,7 +182,6 @@ describe('vanilla grid keyboard navigation', () => {
   });
 
   afterEach(() => {
-    clearRustWasmGridEngine();
     document.body.innerHTML = '';
   });
 

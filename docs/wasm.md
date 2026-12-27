@@ -6,12 +6,14 @@ Click an Open status, filter Destination by Phoenix and resize Units. Select a f
 
 ![Orders grid with editable status buttons, column filters, row count choices and last action](screenshots/wasm.png)
 
+[Compare the two grids and review browser coverage](wasm-parity.md)
+
 ## Choose an API
 
 | Application | Package | Rendering and loading |
 | --- | --- | --- |
 | Standalone HTML with scalar updates | `@ornery/ui-grid-vanilla-wasm` | `<ui-grid-wasm>` registers after the bundled renderer loads. A failed load rejects and can be retried. |
-| Existing GridOptions and framework templates | [Standard vanilla component](web-component.md) or an adapter | `<ui-grid-element>` renders in JavaScript. Its [optional computation engine](web-component.md#optional-engine-for-the-standard-grid) uses `@ornery/ui-grid-wasm`. |
+| Existing GridOptions and framework templates | [Standard vanilla component](web-component.md) or an adapter | `<ui-grid-element>` uses the TypeScript pipeline and renderer. [Migrate the mount helper](web-component.md#migrating-the-mount-helper). |
 
 The tags can share a page. Registration of one leaves the other alone. The standalone grid supports native slots and CSV. Use the standard grid for framework portals, callback-based options, asynchronous row saves, remote loading, file import and PDF or Excel export.
 
@@ -124,13 +126,13 @@ Call `grid.method(action, rowId, column, value)`. Use empty strings for unused k
 
 | Method | Actions and values |
 | --- | --- |
-| `set` | `title` and `locale` take text. `filtering`, `virtual`, `editable` and `details` take booleans. `rowHeight` and `detailHeight` take pixels. `reserve` hints at capacity up to one million. `cancelRow` discards an incomplete row and `clear` removes data. `save` and `restore` manage one in-memory view snapshot. Save before restoring. |
-| `header` | `column` sets a label. `type` accepts string, number, boolean or date. `sort` takes asc, desc, none or null to cycle. `group` toggles grouping. `move` takes a zero-based position, `pin` takes left, right or none and `width` takes pixels. |
+| `set` | `title` and `locale` take text. `filtering`, `grouping`, `virtual`, `editable` and `details` take booleans. `rowHeight` and `detailHeight` take pixels. `reserve` hints at capacity up to one million. `cancelRow` discards an incomplete row and `clear` removes data. `save` and `restore` manage one in-memory view snapshot. Save before restoring. |
+| `header` | `column` sets a label. `type` accepts string, number, boolean or date. `sort` takes asc, desc, none or null to cycle. `group` toggles grouping. `moving` and `pinning` enable the respective controls. `drop` takes a destination column name and `move` takes a zero-based position. `pin` takes left, right or none and `width` takes pixels. |
 | `header` resizing | `resizing` controls all handles and `resizable` controls one column. The host sends client X to `resizeStart`, `resizeTo` and `resizeStop`. `resizeCancel` rolls back. `resizeKey` accepts ArrowLeft, ArrowRight, Home or End. `fit` starts with the measured label width and `fitMore` adds each mounted cell width. |
 | `filter` | `filter` takes a search term for a column. An empty string clears that column. Filtering resets the current page. |
-| `row` | `select` accepts a boolean or null to toggle. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
+| `row` | `select` accepts a boolean or null to toggle. `selectRange` extends to the given row key and `selectAll` takes a boolean for the current page. `rowState` accepts dirty, saving, error or clean. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
 | `cell` | `cell` inserts or updates one scalar at a stable row ID and column. `select` also sets focus. `navigate` accepts ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End, Ctrl+Home, Ctrl+End, PageUp, PageDown, Tab and Shift+Tab. |
-| `editor` | Enable editing before calling `edit` with input text on an existing row. Rust converts it using the column type. `required` takes a boolean. `minLength` and `maxLength` take integers. |
+| `editor` | Enable editing and send `beginEdit` or `cancelEdit` with a row, column and null. Commit using `edit` with input text on an existing row. Rust converts it using the column type. `required` takes a boolean. `minLength` and `maxLength` take integers. |
 | `group` | `collapse` toggles the group ID from the group row's `data-row`. Remove tree links before grouping. |
 | `pager` | `page` is one-based. `pageSize` of zero disables paging. `previous` and `next` change page. `externalTotal` takes a count or null to return to local paging. The application supplies external data. |
 | `template` | `slot` enables a directly assigned slot for a column. The host sends `template` when it observes a reusable template. Both values are booleans. |
@@ -140,10 +142,10 @@ Call `grid.method(action, rowId, column, value)`. Use empty strings for unused k
 - `push(value)` streams a unique nonempty string key, then one value per declared column in original definition order. Complete each row before yielding. Moving or pinning a column leaves input order intact. An invalid scalar cancels a partial row.
 - `flush()` renders immediately. `exportCsv()` returns the displayed page's data rows as text. Detaching suspends updates. Reattaching resumes the view. Call `dispose()` on permanent removal to free the renderer and projected instances.
 - `grid-action` bubbles with `event.detail` containing `action`, `row`, `column` and `value` for forwarded user interactions. A completed resize emits a width action. Application controls own their events. Attach `grid-render` directly to the grid to observe committed frames.
-- Declarative attributes are `data-title`, `data-locale`, `data-pagesize`, `data-editable`, `data-filtering`, `data-virtual`, `data-rowheight`, `data-details` and `data-detailheight`. The binding layer decodes JSON primitives. Removing an attribute restores its default.
+- Declarative attributes are `data-title`, `data-locale`, `data-pagesize`, `data-editable`, `data-moving`, `data-pinning`, `data-filtering`, `data-grouping`, `data-virtual`, `data-rowheight`, `data-details` and `data-detailheight`. The binding layer decodes JSON primitives. Removing an attribute restores its default.
 - A direct child `<template slot="cell-status">` can bind `{{value}}`, `{{valueText}}`, `{{$implicit}}`, `{{rowId}}`, `{{rowIndex}}` and `{{columnName}}`. A projected cell takes precedence over its native editor. Keep durable state by key because the cache retains at most 64 offscreen template instances.
 - For persistent content call `grid.template('slot', '', 'status', true)` and provide an element with `slot="cell-status-a"` for row a. The [slot naming rules](../openspec/changes/wasm-dom/design.md#custom-cells) cover special characters and other slots.
-- Set `--ui-grid-viewport-height` and `--ui-grid-bg` on the host. Style `grid`, `viewport`, `row`, `header`, `cell`, `resizer` and `pagination` via `::part()`.
+- Set `--ui-grid-viewport-height` and `--ui-grid-surface` on the host. Style `grid`, `viewport`, `row`, `header`, `cell`, `resizer` and `pagination` via `::part()`.
 
 ## Verify the site locally
 

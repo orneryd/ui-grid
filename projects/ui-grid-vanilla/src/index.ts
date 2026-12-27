@@ -1,4 +1,4 @@
-import { registerUiGridWasmEngineFromModule, type GridOptions } from '@ornery/ui-grid-core';
+import type { GridOptions } from '@ornery/ui-grid-core/typescript';
 
 import {
   defineStandaloneUiGridElement,
@@ -28,36 +28,15 @@ export {
 } from './ui-grid-standalone.element';
 
 export { UIGridTemplate } from './components/grid-template';
-export type { GridOptions, UiGridApi } from '@ornery/ui-grid-core';
-
-export interface UiGridRustWebModule {
-  default(input?: unknown): Promise<unknown>;
-}
+export type { GridOptions, UiGridApi } from '@ornery/ui-grid-core/typescript';
 
 export { defineStandaloneUiGridElement as defineUiGridElement };
-
-export async function registerVanillaUiGridRustModule(
-  module: UiGridRustWebModule,
-  input?: unknown,
-): Promise<void> {
-  await module.default(input);
-  registerUiGridWasmEngineFromModule(module);
-}
 
 export async function mountVanillaUiGrid(
   target: Element,
   options: GridOptions,
-  rustModule?: UiGridRustWebModule,
   tagName = 'ui-grid-element',
 ): Promise<VanillaUiGridElement> {
-  if (rustModule) {
-    try {
-      await registerVanillaUiGridRustModule(rustModule);
-    } catch {
-      // Fall back to JS engine when WASM cannot be initialized.
-    }
-  }
-
   await defineStandaloneUiGridElement(tagName);
 
   const grid = document.createElement(tagName) as VanillaUiGridElement;

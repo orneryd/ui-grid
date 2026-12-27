@@ -1,6 +1,6 @@
 import { UiGridApi } from './grid.api';
 import { GridBenchmarkResult, GridColumnDef, GridRecord, GridRow, SortState } from './grid.models';
-import { PinDirection } from './grid.core';
+import { PinDirection } from './grid.core.typescript';
 
 export function raiseGridRenderingComplete(gridApi: UiGridApi): void {
   gridApi.core.raise.renderingComplete(gridApi);

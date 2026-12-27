@@ -7,6 +7,7 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
+      "@ornery/ui-grid-core/typescript": ["../ui-grid-core/dist/typescript.d.ts"],
       "@ornery/ui-grid-core": ["../ui-grid-core/dist/index.d.ts"]
     }
   },

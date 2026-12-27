@@ -90,7 +90,7 @@ test('ARIA counts, roving tab stop, Space selection and click events', async (p)
         q('[role=grid]').getAttribute('aria-colcount') === '3',
       'columns',
     );
-    check(q('[role=grid]').getAttribute('aria-rowcount') === '4', 'count');
+    check(q('[role=grid]').getAttribute('aria-rowcount') === '5', 'count');
     check(all('ui-grid-wasm-cell[tabindex="0"]').length === 1, 'tab stops');
     check(q('[data-row=r1]').getAttribute('aria-selected') === 'true', 'selection');
     check(events[0].action === 'select' && events[0].row === 'r1', 'event');
@@ -104,11 +104,15 @@ test('F2 editing, Escape discard and Enter commit', async (p) => {
     grid.setAttribute('data-editable', 'true');
     grid.flush();
   });
+  assert.equal(await p.locator('ui-grid-wasm-editor').count(), 0);
   await p.locator(cell).press('F2');
+  assert.equal(await p.locator('ui-grid-wasm-editor').count(), 1);
   assert.ok(await input.evaluate((el) => el === root.activeElement));
   await input.fill('discard');
   await input.press('Escape');
-  assert.equal(await input.inputValue(), 'Alpha');
+  await settle(p);
+  assert.equal(await input.count(), 0);
+  assert.equal(await p.locator(cell).innerText(), 'Alpha');
   await p.locator(cell).press('Enter');
   await input.fill('updated');
   await input.press('Enter');
@@ -438,12 +442,16 @@ test('Keyboard edges, editable Tab commit and avoiding shortcuts in inputs', asy
     grid.flush();
   });
   const input = p.locator(cell + ' input');
+  await p.locator(cell).dblclick();
   await input.fill('typed');
   await input.press('ArrowLeft');
   assert.ok(await input.evaluate((el) => root.activeElement === el));
   await input.press('Tab');
   await settle(p);
-  assert.equal(await p.evaluate(() => root.activeElement.dataset.col), 'score');
+  assert.equal(
+    await p.evaluate(() => root.activeElement.closest('[data-col]').dataset.col),
+    'score',
+  );
   assert.deepEqual(
     await p.evaluate(() => events.filter((e) => e.action === 'edit').map((e) => e.value)),
     ['typed'],
@@ -491,7 +499,7 @@ test(
       return [
         document.querySelector('ui-grid-element') instanceof original,
         !!customElements.get('ui-grid-template'),
-        grid.shadowRoot.querySelector('[role=gridcell]').textContent,
+        grid.shadowRoot.querySelector('ui-grid-wasm-cell').textContent,
         !!grid.shadowRoot.querySelector('output'),
       ];
     });

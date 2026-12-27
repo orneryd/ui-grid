@@ -1,6 +1,6 @@
 import { mountVanillaUiGrid } from '../src/index';
 import type { GridOptions, UiGridApi } from '../src/index';
-import type { GridBenchmarkResult } from '@ornery/ui-grid-core';
+import type { GridBenchmarkResult } from '@ornery/ui-grid-core/typescript';
 
 const statuses = ['Active', 'Expansion', 'Enterprise', 'Pilot'] as const;
 const companies = ['Northwind', 'Blue Harbor', 'Forge Group', 'Larkspur', 'Atlas'] as const;

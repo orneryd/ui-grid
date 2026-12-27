@@ -1,3 +1,4 @@
+import { compile } from 'sass';
 import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -15,6 +16,7 @@ await mkdir('dist');
 await copyFile('vendor/renderer.wasm', 'dist/renderer.wasm');
 const options = {
   bundle: true,
+  define: { __GRID_CSS__: JSON.stringify(compile('src/grid.scss', { style: 'compressed' }).css) },
   platform: 'browser',
   target: 'es2022',
   format: 'esm',

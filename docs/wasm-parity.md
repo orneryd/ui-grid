@@ -1,0 +1,50 @@
+# Vanilla and WASM browser comparison
+
+Use the [standard component](web-component.md) when an application needs the full GridOptions API. The [standalone component](wasm.md) has a scalar API and a separate binary. It can share a page with the standard component. Full feature equivalence remains open.
+
+## What the checks establish
+
+The [vanilla and paired matrix](../openspec/changes/wasm-dom/parity-matrix.md) separates reference behavior from comparisons. The [WASM matrix](../openspec/changes/wasm-dom/browser-matrix.md) exercises the standalone package independently. The reference suite tracks the public API groups exposed at registration and fails if a group is never exercised. Access to a group does not establish coverage of every method.
+
+Each paired case mounts the two built packages in a fresh page with equivalent primitive records and options. Tests check expected row keys, values, column order and selection. Interaction cases check the results of gestures, keyboard commands, data updates or equivalent public calls. The visual checks use 640 × 480 grids, 48 px virtual rows, explicit widths and a common font. They compare cell rectangles, padding, colors, font, bottom border and shadow, then compare all RGBA pixels of both grids at the same screen coordinates. The allowed difference is zero pixels. Native controls and scrollbars are included. Comparisons are within one browser on one platform. Internal tag names and shadow trees may differ.
+
+The suite checks all four filtering and grouping control configurations in two themes. Eight additional sorted cases cover every pair of on/off settings for a custom cell, detail controls, selection, filtering, paging, grouping controls and editing. These cases exercise enabled configurations. Dedicated action cases cover expansion, grouping, sorting, filtering, editing, paging, pinning and dragging. Pairwise coverage does not exhaust all 128 configurations, action sequences, themes or viewport sizes.
+
+## Feature audit
+
+| Vanilla surface | Browser evidence shared by both packages | Remaining differences or reference-only coverage |
+| --- | --- | --- |
+| Core data, sort, filter and refresh | Typed numeric ordering, click cycle, clearing, empty state, escaped text, updated values and filtered order | GridOptions callbacks, hidden-row reasons and custom predicates |
+| Columns and pinning | Resize drag, width, reorder, keyboard pin menu, unpin, horizontal scroll and pinned alignment | Per-column policy combinations, user icons and custom header components |
+| Cell navigation | Arrows, Tab, wrapping, End and detail skipping | Imperative framework focus API and all modifier combinations |
+| Selection | Shift range in sorted order, modifier toggle, select all, page and filter changes, restore | Checkbox header column, drag painting, selectability callbacks and selection event batches |
+| Grouping | Group, filter, sort, ungroup, group counts and disclosure styling | Nested levels and custom group renderers. The scalar renderer rejects simultaneous tree and group modes. |
+| Tree base and tree view | Filtered ancestor, transient expansion, clearing, disclosure and ARIA | Full tree traversal API, arbitrary depth and custom leaf controls |
+| Expandable rows | Toggle, rendered height, collapse and keyboard traversal | Framework detail portal lifecycle |
+| Pagination | First and next pages, options, custom page size, range text, sorting and external totals | Application must supply external records. Custom pager components are standard-only. |
+| Virtualization | Pinned scroll and refreshed records at a retained offset | The standalone million-row tests check compressed scroll and navigation independently. Natural row sizing and automatic height policies differ. |
+| Cell editing | Printable key, cancel, Enter, Tab continuation, commit, sort, dirty appearance and CSV value | Custom editor factories and full callback lifecycle |
+| Validation and row editing | Separate tests exercise required and length validation. The scalar host accepts dirty, saving, error and clean states. | Custom validator registry, formatted feedback, timed saves, promises and retries have reference tests only. |
+| Saved state | Sort, selected row, page, filter and restore | WASM stores one local snapshot. Vanilla also supports external state objects. |
+| Import and export | Edited values in CSV | File picker, CSV and JSON import, download, selection and separator options, Excel and PDF builders are reference-only. |
+| Infinite scroll | External pagination is checked independently of infinite scroll. | Upward and downward load callbacks and completion are reference-only. |
+| Localization | Separate suites check locale and translated pager changes. | Language service, registered translations and language events have reference tests only. |
+| Templates and components | Projected custom element, data refresh and sort. Standalone tests check instance identity and eviction. | Framework portals, replacement component tags, slot deltas and dynamic filter components |
+| Theme and observability | Default and overridden tokens, visible controls, geometry and selection colors | Custom style injection, benchmark callbacks and framework event payloads |
+
+## Run the checks
+
+From the repository root with Chrome installed, run the following commands.
+
+```sh
+npm ci --legacy-peer-deps
+npm ci --prefix projects/ui-grid-vanilla-wasm
+projects/ui-grid-vanilla-wasm/node_modules/.bin/playwright-core install firefox webkit
+npm run test:vanilla
+npm run test:vanilla-wasm
+npm run test:parity -- --write
+npm run build:pages
+npm run test:pages
+```
+
+The paired runner only writes the matrix after all engines pass. Omit `--write` for CI. The vanilla build check follows browser, ESM and CommonJS dependencies and inspects the declaration entry. Direct consumers of the separate core engine API may still choose its optional bridge.
