@@ -87,6 +87,7 @@ export function defineWasmGrid(
       this.template('template', '', field, on),
     );
     private readonly dom = new Frame();
+    private readonly touches = new Map<number, Element>();
     private readonly stopPainting = bindSelection(this.root, (key, column, start) => {
       this.row('paint', key, column, start);
       this.notify('paint', key, column, start);
@@ -113,6 +114,26 @@ export function defineWasmGrid(
         this.flush();
         this.notify(op, '', field, value);
       });
+      this.root.addEventListener('touchstart', (event) => {
+        const row = event.composedPath().find(
+          (node): node is HTMLElement =>
+            node instanceof HTMLElement && node.matches('ui-grid-wasm-row'),
+        );
+        if (!row) return;
+        for (const touch of (event as TouchEvent).changedTouches) {
+          this.touches.set(touch.identifier, row);
+          this.dom.hold(row);
+        }
+      }, { passive: true });
+      for (const type of ['touchend', 'touchcancel'] as const)
+        this.root.addEventListener(type, (event) => {
+          for (const touch of (event as TouchEvent).changedTouches) {
+            const row = this.touches.get(touch.identifier);
+            if (!row) continue;
+            this.touches.delete(touch.identifier);
+            queueMicrotask(() => this.dom.release(row));
+          }
+        }, { passive: true });
       for (const event of ['input', 'change', 'click'])
         this.root.addEventListener(event, this.forward);
       this.root.addEventListener('keydown', this.keydown);
@@ -402,6 +423,8 @@ export function defineWasmGrid(
     }
 
     disconnectedCallback(): void {
+      for (const row of this.touches.values()) this.dom.release(row);
+      this.touches.clear();
       this.stopPainting();
       this.cancelResize();
       this.templates.disconnect();

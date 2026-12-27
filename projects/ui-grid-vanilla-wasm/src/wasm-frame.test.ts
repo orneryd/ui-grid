@@ -9,6 +9,37 @@ function frame(rows: string, offset = 0, title = 'Grid') {
 }
 
 describe('WASM frame reconciliation', () => {
+  it('keeps a touched row connected until every touch on it finishes', () => {
+    const root = document.createElement('div').attachShadow({ mode: 'open' });
+    const dom = new Frame();
+    dom.update(root, frame(row('a') + row('b')));
+    const touched = root.querySelector('[data-row=a]')!;
+    dom.hold(touched);
+    dom.hold(touched);
+    dom.update(root, frame(row('b') + row('c'), 40));
+    expect(root.contains(touched)).toBe(true);
+    expect(touched.classList.contains('touch-retained')).toBe(true);
+    dom.release(touched);
+    expect(root.contains(touched)).toBe(true);
+    dom.release(touched);
+    expect(root.contains(touched)).toBe(false);
+    expect(Array.from(root.querySelectorAll('[data-row]'), (node) => node.getAttribute('data-row'))).toEqual(['b', 'c']);
+  });
+
+  it('restores a held row that returns to the visible window', () => {
+    const root = document.createElement('div').attachShadow({ mode: 'open' });
+    const dom = new Frame();
+    dom.update(root, frame(row('a') + row('b')));
+    const touched = root.querySelector('[data-row=a]')!;
+    dom.hold(touched);
+    dom.update(root, frame(row('b') + row('c'), 40));
+    dom.update(root, frame(row('a') + row('b')));
+    expect(root.querySelector('[data-row=a]')).toBe(touched);
+    expect(touched.classList.contains('touch-retained')).toBe(false);
+    expect(touched.hasAttribute('aria-hidden')).toBe(false);
+    dom.release(touched);
+    expect(root.contains(touched)).toBe(true);
+  });
   it('retains unchanged controls across edits, window changes and a new header', () => {
     const root = document.createElement('div').attachShadow({ mode: 'open' });
     const dom = new Frame();

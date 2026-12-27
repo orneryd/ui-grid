@@ -216,6 +216,48 @@ try {
       await grid.locator('button[data-id=d]', { hasText: 'Open' }).waitFor();
       assert.match(await grid.evaluate((el) => el.exportCsv()), /D-104.*60.*Open/);
       assert.deepEqual(errors, []);
+      if (engine === 'chromium') {
+        const mobile = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        });
+        try {
+          const phone = await mobile.newPage();
+          await phone.goto(base + '#/docs/wasm');
+          await phone.locator('.count', { hasText: '100 rows loaded' }).waitFor();
+          const mobileGrid = phone.locator('ui-grid-wasm');
+          const viewport = mobileGrid.locator('.viewport');
+          await viewport.scrollIntoViewIfNeeded();
+          await mobileGrid.evaluate((el) => {
+            const root = el.shadowRoot;
+            window.touchResult = { moves: 0, endedConnected: false };
+            let target;
+            root.addEventListener('touchstart', (event) => { target = event.target; }, true);
+            root.addEventListener('touchmove', () => { window.touchResult.moves++; }, true);
+            root.addEventListener('touchend', () => {
+              window.touchResult.endedConnected = !!target?.isConnected;
+            }, true);
+          });
+          const bounds = await viewport.boundingBox();
+          const x = bounds.x + bounds.width * 0.12;
+          const y = bounds.y + bounds.height * 0.35;
+          const session = await mobile.newCDPSession(phone);
+          await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          for (let i = 1; i <= 50; i++) {
+            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 8 }] });
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          }
+          await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          const result = await phone.evaluate(() => window.touchResult);
+          assert.ok(result.moves >= 45, 'the touch continues across virtual row updates');
+          assert.equal(result.endedConnected, true, 'touchend reaches the connected initial target');
+          assert.ok(await viewport.evaluate((el) => el.scrollTop > 250), 'the grid scrolls during the gesture');
+        } finally {
+          await mobile.close();
+        }
+      }
       console.log(engine, 'Pages demo, navigation, example and retry passed');
     } finally {
       await browser.close();
