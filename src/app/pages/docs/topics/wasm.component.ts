@@ -25,6 +25,7 @@ export class DocsWasmComponent {
   private readonly mount = viewChild.required<ElementRef<HTMLElement>>('mount');
   private readonly destroy = inject(DestroyRef);
   private grid?: WasmGridElement;
+  private activeLoad = false;
   protected readonly count = signal(0);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -76,6 +77,8 @@ grid.flush();`;
   }
 
   protected async load(total: number) {
+    if (this.activeLoad || this.destroy.destroyed) return;
+    this.activeLoad = true;
     this.loading.set(true);
     this.failed.set(false);
     this.count.set(0);
@@ -149,7 +152,8 @@ grid.flush();`;
       mount.replaceChildren();
       this.failed.set(true);
     } finally {
-      this.loading.set(false);
+      this.activeLoad = false;
+      if (!this.destroy.destroyed) this.loading.set(false);
     }
   }
 }
