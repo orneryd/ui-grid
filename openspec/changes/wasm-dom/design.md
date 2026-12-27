@@ -25,9 +25,9 @@ The same methods are available on the grid element. A mounted part such as `ui-g
 | cell | cell upserts a scalar by key and field. select also focuses the indicated cell. navigate accepts arrow keys, Home, End, Ctrl+Home, Ctrl+End, PageUp, PageDown, Tab and Shift+Tab. Rust skips group and detail items and emits a physical scroll target when necessary. |
 | editor | beginEdit and cancelEdit take the cell coordinates and null. edit commits input text through Rust type conversion. required takes a boolean. minLength and maxLength take integers. |
 | group | collapse toggles the Rust group ID rendered in data-row. |
-| pager | page is one-based. pageSize zero disables paging. previous and next take null. externalTotal takes an integer or null to return to local pagination. |
+| pager | page is one-based. pageSize zero disables paging. previous and next take null. externalTotal takes an integer or null to return to local pagination. infiniteUp and infiniteDown take booleans. loadThreshold sets a row count. dataLoaded clears the pending request. |
 | template | slot enables direct named projection for a column. template signals that a browser-owned template exists. Both take booleans. |
-| set | title and locale take strings. virtual, filtering, grouping, editable and details take booleans. rowHeight and detailHeight take pixels. reserve is an optional row capacity hint up to one million. cancelRow discards a partial push. clear removes rows. save and restore manage one local interaction snapshot. |
+| set | title and locale take strings. virtual, filtering, grouping, editable and details take booleans. rowHeight and detailHeight take pixels. reserve is an optional row capacity hint up to one million. cancelRow discards a partial push. clear removes rows. save and restore manage one local interaction snapshot. importCsv takes a key field and CSV text. csvSelected and csvSuppress take booleans. csvSeparator takes one character. |
 
 Only the root emits a frame through `render(scrollTop, clientHeight): string`. `exportCsv(): string` returns the displayed page's data rows. The host exposes `flush()` for immediate rendering. The published Ornery ContextBinding mixin decodes declared data attributes. Removing an attribute restores its default. Use direct method calls for literal strings that resemble JSON.
 

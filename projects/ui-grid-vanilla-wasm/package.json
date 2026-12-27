@@ -14,7 +14,12 @@
   },
   "type": "module",
   "files": [
-    "dist",
+    "dist/index.js",
+    "dist/browser.js",
+    "dist/renderer.wasm",
+    "dist/index.d.ts",
+    "dist/browser.d.ts",
+    "dist/wasm-dom.d.ts",
     "NOTICE.md"
   ],
   "main": "./dist/index.js",

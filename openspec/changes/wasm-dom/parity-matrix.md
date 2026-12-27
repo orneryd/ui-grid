@@ -71,3 +71,5 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Paired | Sorted combination 5 template selection filter group | Pass | Pass | Pass |
 | Paired | Sorted combination 6 detail selection filter page | Pass | Pass | Pass |
 | Paired | Sorted combination 7 template detail selection edit | Pass | Pass | Pass |
+| Paired | CSV import with quoted values, sort and selected export with a custom separator | Pass | Pass | Pass |
+| Paired | Infinite scroll down, completion, upward request and retained rows | Pass | Pass | Pass |
