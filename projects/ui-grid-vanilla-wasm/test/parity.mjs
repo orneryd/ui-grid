@@ -12,9 +12,11 @@ const test = (name, run, options = {}) =>
         document.body.innerHTML =
           '<ui-grid-element></ui-grid-element><ui-grid-wasm></ui-grid-wasm>';
         const [v, w] = document.body.children;
+        // Freeze the pin transition before the gesture. Chromium can keep a
+        // partially composited control after finish() on headless Linux.
         const style = document.createElement('style');
         style.textContent =
-          'body.reverse ui-grid-wasm{order:-1}body{margin:0;display:grid;grid-template-columns:640px 640px}ui-grid-wasm,ui-grid-element{height:480px;font:16px Arial;--ui-grid-viewport-height:initial}';
+          'body.reverse ui-grid-wasm{order:-1}body{margin:0;display:grid;grid-template-columns:640px 640px}ui-grid-wasm,ui-grid-element{height:480px;font:16px Arial;--ui-grid-pin-control-transition-duration:0s;--ui-grid-viewport-height:initial}';
         document.head.append(style);
         Object.assign(window, { v, w });
         const data = Array.from({ length: options.count ?? 6 }, (_, i) => ({
@@ -49,6 +51,14 @@ const test = (name, run, options = {}) =>
           enableFiltering: !!options.filter,
           enableGrouping: !!options.group,
           enableColumnResizing: true,
+          enableImporter: !!options.importer,
+          importerDataAddCallback: (rows) =>
+            v.setData([
+              ...data,
+              ...rows.map((row, i) => ({ ...row, id: 'r' + (data.length + i + 1) })),
+            ]),
+          infiniteScrollUp: !!options.infinite,
+          infiniteScrollDown: !!options.infinite,
           enablePinning: !!options.pin,
           enableColumnMoving: !!options.move,
           rowEditWaitInterval: -1,
@@ -763,3 +773,74 @@ for (let i = 0; i < 8; i++) {
     options,
   );
 }
+
+test(
+  'CSV import with quoted values, sort and selected export with a custom separator',
+  async (p) => {
+    await p.evaluate(() => {
+      const csv = 'id,NAME,SCORE,TEAM\r\nr7,"Smith, Ann",46,West';
+      api.importer.importText(csv, 'csv');
+      w.set('importCsv', '', 'id', csv);
+    });
+    await compare(p, [...all, 'r7']);
+    await p.evaluate(() => {
+      api.core.sortColumn('score', 'desc');
+      w.header('sort', '', 'score', 'desc');
+    });
+    await compare(p, ['r7', 'r6', 'r3', 'r4', 'r1', 'r5', 'r2']);
+    const output = await p.evaluate(() => {
+      api.selection.selectRow(data[1]);
+      w.row('select', 'r2', '', true);
+      api.exporter.setOptions({ csvColumnSeparator: ';', suppressColumns: ['team'] });
+      w.set('csvSelected', '', '', true);
+      w.set('csvSeparator', '', '', ';');
+      w.set('csvSuppress', '', 'team', true);
+      return [api.exporter.buildCsv('selected'), w.exportCsv()];
+    });
+    assert.equal(output[0], 'NAME;SCORE\nBeta;2');
+    assert.equal(output[1], output[0]);
+    await visual(p, 'CSV import and selected export');
+  },
+  { selection: true, importer: true },
+);
+
+test(
+  'Infinite scroll down, completion, upward request and retained rows',
+  async (p) => {
+    await p.evaluate(() => {
+      window.requests = [[], []];
+      api.infiniteScroll.on.needLoadMoreData(() => requests[0].push('down'));
+      api.infiniteScroll.on.needLoadMoreDataTop(() => requests[0].push('up'));
+      w.addEventListener('grid-action', (e) => {
+        if (e.detail.action === 'loadMore') requests[1].push(e.detail.value);
+      });
+      w.pager('infiniteUp', '', '', true);
+      w.pager('infiniteDown', '', '', true);
+      window.scrollBoth = (y) => {
+        for (const grid of [v, w])
+          grid.shadowRoot.querySelector('.grid-body-viewport').scrollTop = y;
+      };
+      scrollBoth(9600);
+    });
+    await p.waitForFunction(() => requests.every((r) => r.length));
+    await p.evaluate(() => scrollBoth(9000));
+    await settle(p);
+    assert.deepEqual(await p.evaluate(() => requests), [['down'], ['down']]);
+    await p.evaluate(async () => {
+      await api.infiniteScroll.dataLoaded(true, true);
+      w.pager('dataLoaded', '', '', null);
+      scrollBoth(2000);
+    });
+    await settle(p);
+    await p.evaluate(() => scrollBoth(0));
+    await p.waitForFunction(() => requests.every((r) => r.length === 2));
+    assert.deepEqual(await p.evaluate(() => requests), [
+      ['down', 'up'],
+      ['down', 'up'],
+    ]);
+    const [a, b] = await p.evaluate(() => [snapshot(v)[0], snapshot(w)[0]]);
+    assert.equal(a[0][0], 'r1');
+    assert.deepEqual(b, a);
+  },
+  { count: 200, infinite: true },
+);

@@ -43,7 +43,7 @@ grid.flush();`;
   protected readonly operations = [
     [
       'set',
-      'title, locale, virtual, filtering, grouping, editable, details, rowHeight, detailHeight, reserve, cancelRow, clear, save, restore',
+      'title, locale, virtual, filtering, grouping, editable, details, rowHeight, detailHeight, reserve, cancelRow, clear, save, restore, importCsv, csvSelected, csvSeparator, csvSuppress',
     ],
     [
       'header',
@@ -54,7 +54,7 @@ grid.flush();`;
     ['editor', 'beginEdit, cancelEdit, edit, required, minLength, maxLength'],
     ['filter', 'filter'],
     ['group', 'collapse'],
-    ['pager', 'page, pageSize, previous, next, externalTotal'],
+    ['pager', 'page, pageSize, previous, next, externalTotal, infiniteUp, infiniteDown, loadThreshold, dataLoaded'],
     ['template', 'slot, template'],
   ];
 

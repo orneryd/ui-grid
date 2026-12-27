@@ -15,7 +15,7 @@ Click an Open status, filter Destination by Phoenix and resize Units. Select a f
 | Standalone HTML with scalar updates | `@ornery/ui-grid-vanilla-wasm` | `<ui-grid-wasm>` registers after the bundled renderer loads. A failed load rejects and can be retried. |
 | Existing GridOptions and framework templates | [Standard vanilla component](web-component.md) or an adapter | `<ui-grid-element>` uses the TypeScript pipeline and renderer. [Migrate the mount helper](web-component.md#migrating-the-mount-helper). |
 
-The tags can share a page. Registration of one leaves the other alone. The standalone grid supports native slots and CSV. Use the standard grid for framework portals, callback-based options, asynchronous row saves, remote loading, file import and PDF or Excel export.
+The tags can share a page. Registration of one leaves the other alone. The standalone grid supports native slots and CSV. Use the standard grid for framework portals, callback-based options, asynchronous row saves, managed data sources, file pickers and PDF or Excel export.
 
 ## End-to-end example
 
@@ -136,6 +136,21 @@ Call `grid.method(action, rowId, column, value)`. Use empty strings for unused k
 | `group` | `collapse` toggles the group ID from the group row's `data-row`. Remove tree links before grouping. |
 | `pager` | `page` is one-based. `pageSize` of zero disables paging. `previous` and `next` change page. `externalTotal` takes a count or null to return to local paging. The application supplies external data. |
 | `template` | `slot` enables a directly assigned slot for a column. The host sends `template` when it observes a reusable template. Both values are booleans. |
+
+### CSV and infinite scrolling
+
+Use `grid.set('importCsv', '', 'id', source)` to append comma-separated text. The first row must contain the key header, here `id`. Use distinct, nonempty keys. Declare the columns first. Import matches column names and display names, and converts declared numbers and booleans before adding rows. An invalid typed field or duplicate key rejects the batch.
+
+```js
+grid.set('importCsv', '', 'id', 'id,name,units\nA12,"Smith, Ann",15');
+grid.row('select', 'A12', '', true);
+grid.set('csvSelected', '', '', true);
+grid.set('csvSeparator', '', '', ',');
+grid.set('csvSuppress', '', 'units', true);
+console.log(grid.exportCsv());
+```
+
+Use `pager` with `infiniteUp` or `infiniteDown` and a boolean to request more data as the viewport reaches either edge. `loadThreshold` sets the distance in rows and defaults to 20. The browser forwards a `loadMore` action with value `up` or `down`. Supply records through scalar writes, then send `grid.pager('dataLoaded', '', '', null)` to allow another request. Disable the direction when the data source is exhausted. The application owns network requests.
 
 ### Lifecycle and binding
 
