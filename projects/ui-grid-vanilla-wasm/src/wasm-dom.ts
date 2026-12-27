@@ -4,6 +4,7 @@ import { CellTemplates } from './wasm-cell-templates';
 import { bindHeaders } from './wasm-header';
 import { bindSelection } from './wasm-selection';
 import { Frame } from './wasm-frame';
+import { bindTouchPan, needsTouchPan } from './wasm-touch-pan';
 
 declare const __GRID_CSS__: string;
 let sheet: CSSStyleSheet | undefined;
@@ -94,6 +95,7 @@ export function defineWasmGrid(
     });
     private frame: number | undefined;
     private viewport?: HTMLElement;
+    private stopTouchPan?: () => void;
     private observer?: ResizeObserver;
     private observedDetails = new Set<Element>();
     private disposed = false;
@@ -408,7 +410,15 @@ export function defineWasmGrid(
         this.schedule();
       });
       this.observeLayout();
+      this.attachTouchPan();
       this.schedule();
+    }
+
+    private attachTouchPan(): void {
+      if (
+        this.viewport && !this.stopTouchPan &&
+        needsTouchPan(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
+      ) this.stopTouchPan = bindTouchPan(this.viewport);
     }
 
     private observeLayout(): void {
@@ -423,6 +433,8 @@ export function defineWasmGrid(
     }
 
     disconnectedCallback(): void {
+      this.stopTouchPan?.();
+      this.stopTouchPan = undefined;
       for (const row of this.touches.values()) this.dom.release(row);
       this.touches.clear();
       this.stopPainting();
@@ -555,6 +567,7 @@ export function defineWasmGrid(
       if (!html) return;
       this.dom.update(this.root, html);
       this.viewport ??= this.root.querySelector<HTMLElement>('.viewport')!;
+      this.attachTouchPan();
       const target = this.root.firstElementChild?.getAttribute('data-scroll-target');
       if (target) this.viewport.scrollTop = Number(target);
       this.templates.project(this.root);
