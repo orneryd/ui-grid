@@ -201,6 +201,32 @@ describe('WASM keyboard, resize and scroll bindings', () => {
     return { grid, root, handle, pointer, key };
   }
 
+  it('forwards drag events as scalar row operations and cancels when data clears', () => {
+    const { grid, root } = controls();
+    const a = root.querySelector('ui-grid-wasm-cell')!;
+    const b = a.parentElement!.cloneNode(true) as HTMLElement;
+    b.dataset['row'] = 'r2';
+    a.parentElement!.after(b);
+    const actions: unknown[] = [];
+    grid.addEventListener('grid-action', (event) => actions.push((event as CustomEvent).detail));
+    const move = (cell: Element, type: string) =>
+      cell.dispatchEvent(new MouseEvent(type, { bubbles: true, buttons: 1 }));
+    move(a, 'mousedown');
+    move(b.firstElementChild!, 'mousemove');
+    grid.set('clear', '', '', null);
+    move(a, 'mousemove');
+    expect(set.mock.calls).toEqual([
+      ['paint', 'r1', 'name', true],
+      ['paint', 'r2', '', false],
+      ['clear', '', '', null],
+    ]);
+    expect(actions).toEqual([
+      { action: 'paint', row: 'r1', column: 'name', value: true },
+      { action: 'paint', row: 'r2', column: '', value: false },
+    ]);
+    grid.dispose();
+  });
+
   it('starts an editor on a printable key, F2 or double click and forwards select all', () => {
     const { grid, root, key } = controls();
     const cell = root.querySelector<HTMLElement>('[role=gridcell]')!;

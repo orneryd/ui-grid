@@ -142,6 +142,36 @@ try {
       await grid.locator('[data-row="b"]').waitFor();
       await page.locator('#csv').click();
       assert.match(await page.locator('pre').textContent(), /B-102.*24.*Open/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#download').click(),
+      ]);
+      assert.equal(file.suggestedFilename(), 'orders.csv');
+      assert.equal(
+        await readFile(await file.path(), 'utf8'),
+        await page.locator('pre').textContent(),
+      );
+      await file.delete();
+      for (const [units, outcome] of [
+        ['invalid', 'Import failed'],
+        ['60', 'Imported new.csv'],
+      ]) {
+        const [picker] = await Promise.all([
+          page.waitForEvent('filechooser'),
+          page.locator('#import').click(),
+        ]);
+        await picker.setFiles({
+          name: 'new.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from('id,order,units,status\nd,D-104,' + units + ',Open'),
+        });
+        await page.locator('body > output', { hasText: outcome }).waitFor();
+        assert.equal(await page.locator('#import').inputValue(), '');
+      }
+      await grid.locator('[data-row=d] [data-col=order]', { hasText: 'D-104' }).waitFor();
+      assert.equal(await grid.locator('ui-grid-wasm-row').first().getAttribute('data-row'), 'd');
+      await page.locator('order-status[data-id=d] button').click();
+      await page.locator('order-status[data-id=d][status=Closed]').waitFor();
       await page.route('**/renderer.wasm', (route) => route.abort(), { times: 1 });
       await page.goto(base + '#/docs/wasm');
       await page.getByRole('button', { name: 'retry' }).click();

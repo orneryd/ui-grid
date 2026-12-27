@@ -1291,6 +1291,11 @@ export class UiGridStandaloneElement extends HTMLElement {
     this.lastStructureKey = plan.structureKey;
 
     const bodyViewport = root.querySelector<HTMLElement>('.grid-body-viewport');
+    const selection = this.controller?.getResolvedSelectionOptions();
+    bodyViewport?.classList.toggle(
+      'ui-grid-drag-select',
+      !!(selection?.enableRowSelection && selection.multiSelect && selection.enableFullRowSelection),
+    );
     if (bodyViewport && (this.scrollPosition > 0 || this.horizontalScrollPosition > 0)) {
       this.suppressScrollEvent = true;
       if (this.scrollPosition > 0) {

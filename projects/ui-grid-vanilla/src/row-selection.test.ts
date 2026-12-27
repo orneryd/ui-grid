@@ -429,6 +429,16 @@ describe('vanilla grid row selection', () => {
       expect(api.selection.getSelectedRows()[0]!['id']).toBe('r2');
     });
 
+    it('prevents native text selection only while full-row painting is enabled', async () => {
+      const options = baseOptions({ enableRowHeaderSelection: false, enableFullRowSelection: true });
+      const { grid, shadow } = await mountGrid(options);
+      const enabled = () => shadow.querySelector('.grid-body-viewport.ui-grid-drag-select');
+      expect(enabled()).not.toBeNull();
+      grid.options = { ...options, multiSelect: false };
+      await waitFor(() => (enabled() ? null : true));
+      expect(enabled()).toBeNull();
+    });
+
     it('click-drag paints selection across multiple rows', async () => {
       const options = baseOptions({ enableFullRowSelection: true });
       const { shadow } = await mountGrid(options);

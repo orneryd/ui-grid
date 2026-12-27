@@ -64,14 +64,135 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Paired | Supplied external records, page changes and range | Pass | Pass | Pass |
 | Paired | Printable key, cancel, Tab across cells and Escape | Pass | Pass | Pass |
 | Paired | Sorted combination 0  | Pass | Pass | Pass |
-| Paired | Sorted combination 1 template filter page edit | Pass | Pass | Pass |
-| Paired | Sorted combination 2 detail filter group edit | Pass | Pass | Pass |
-| Paired | Sorted combination 3 template detail page group | Pass | Pass | Pass |
-| Paired | Sorted combination 4 selection page group edit | Pass | Pass | Pass |
-| Paired | Sorted combination 5 template selection filter group | Pass | Pass | Pass |
-| Paired | Sorted combination 6 detail selection filter page | Pass | Pass | Pass |
-| Paired | Sorted combination 7 template detail selection edit | Pass | Pass | Pass |
+| Paired | Sorted combination 1 template | Pass | Pass | Pass |
+| Paired | Sorted combination 2 detail | Pass | Pass | Pass |
+| Paired | Sorted combination 3 template detail | Pass | Pass | Pass |
+| Paired | Sorted combination 4 selection | Pass | Pass | Pass |
+| Paired | Sorted combination 5 template selection | Pass | Pass | Pass |
+| Paired | Sorted combination 6 detail selection | Pass | Pass | Pass |
+| Paired | Sorted combination 7 template detail selection | Pass | Pass | Pass |
+| Paired | Sorted combination 8 filter | Pass | Pass | Pass |
+| Paired | Sorted combination 9 template filter | Pass | Pass | Pass |
+| Paired | Sorted combination 10 detail filter | Pass | Pass | Pass |
+| Paired | Sorted combination 11 template detail filter | Pass | Pass | Pass |
+| Paired | Sorted combination 12 selection filter | Pass | Pass | Pass |
+| Paired | Sorted combination 13 template selection filter | Pass | Pass | Pass |
+| Paired | Sorted combination 14 detail selection filter | Pass | Pass | Pass |
+| Paired | Sorted combination 15 template detail selection filter | Pass | Pass | Pass |
+| Paired | Sorted combination 16 page | Pass | Pass | Pass |
+| Paired | Sorted combination 17 template page | Pass | Pass | Pass |
+| Paired | Sorted combination 18 detail page | Pass | Pass | Pass |
+| Paired | Sorted combination 19 template detail page | Pass | Pass | Pass |
+| Paired | Sorted combination 20 selection page | Pass | Pass | Pass |
+| Paired | Sorted combination 21 template selection page | Pass | Pass | Pass |
+| Paired | Sorted combination 22 detail selection page | Pass | Pass | Pass |
+| Paired | Sorted combination 23 template detail selection page | Pass | Pass | Pass |
+| Paired | Sorted combination 24 filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 25 template filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 26 detail filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 27 template detail filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 28 selection filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 29 template selection filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 30 detail selection filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 31 template detail selection filter page | Pass | Pass | Pass |
+| Paired | Sorted combination 32 group | Pass | Pass | Pass |
+| Paired | Sorted combination 33 template group | Pass | Pass | Pass |
+| Paired | Sorted combination 34 detail group | Pass | Pass | Pass |
+| Paired | Sorted combination 35 template detail group | Pass | Pass | Pass |
+| Paired | Sorted combination 36 selection group | Pass | Pass | Pass |
+| Paired | Sorted combination 37 template selection group | Pass | Pass | Pass |
+| Paired | Sorted combination 38 detail selection group | Pass | Pass | Pass |
+| Paired | Sorted combination 39 template detail selection group | Pass | Pass | Pass |
+| Paired | Sorted combination 40 filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 41 template filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 42 detail filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 43 template detail filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 44 selection filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 45 template selection filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 46 detail selection filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 47 template detail selection filter group | Pass | Pass | Pass |
+| Paired | Sorted combination 48 page group | Pass | Pass | Pass |
+| Paired | Sorted combination 49 template page group | Pass | Pass | Pass |
+| Paired | Sorted combination 50 detail page group | Pass | Pass | Pass |
+| Paired | Sorted combination 51 template detail page group | Pass | Pass | Pass |
+| Paired | Sorted combination 52 selection page group | Pass | Pass | Pass |
+| Paired | Sorted combination 53 template selection page group | Pass | Pass | Pass |
+| Paired | Sorted combination 54 detail selection page group | Pass | Pass | Pass |
+| Paired | Sorted combination 55 template detail selection page group | Pass | Pass | Pass |
+| Paired | Sorted combination 56 filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 57 template filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 58 detail filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 59 template detail filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 60 selection filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 61 template selection filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 62 detail selection filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 63 template detail selection filter page group | Pass | Pass | Pass |
+| Paired | Sorted combination 64 edit | Pass | Pass | Pass |
+| Paired | Sorted combination 65 template edit | Pass | Pass | Pass |
+| Paired | Sorted combination 66 detail edit | Pass | Pass | Pass |
+| Paired | Sorted combination 67 template detail edit | Pass | Pass | Pass |
+| Paired | Sorted combination 68 selection edit | Pass | Pass | Pass |
+| Paired | Sorted combination 69 template selection edit | Pass | Pass | Pass |
+| Paired | Sorted combination 70 detail selection edit | Pass | Pass | Pass |
+| Paired | Sorted combination 71 template detail selection edit | Pass | Pass | Pass |
+| Paired | Sorted combination 72 filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 73 template filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 74 detail filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 75 template detail filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 76 selection filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 77 template selection filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 78 detail selection filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 79 template detail selection filter edit | Pass | Pass | Pass |
+| Paired | Sorted combination 80 page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 81 template page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 82 detail page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 83 template detail page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 84 selection page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 85 template selection page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 86 detail selection page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 87 template detail selection page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 88 filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 89 template filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 90 detail filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 91 template detail filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 92 selection filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 93 template selection filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 94 detail selection filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 95 template detail selection filter page edit | Pass | Pass | Pass |
+| Paired | Sorted combination 96 group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 97 template group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 98 detail group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 99 template detail group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 100 selection group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 101 template selection group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 102 detail selection group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 103 template detail selection group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 104 filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 105 template filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 106 detail filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 107 template detail filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 108 selection filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 109 template selection filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 110 detail selection filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 111 template detail selection filter group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 112 page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 113 template page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 114 detail page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 115 template detail page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 116 selection page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 117 template selection page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 118 detail selection page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 119 template detail selection page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 120 filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 121 template filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 122 detail filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 123 template detail filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 124 selection filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 125 template selection filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 126 detail selection filter page group edit | Pass | Pass | Pass |
+| Paired | Sorted combination 127 template detail selection filter page group edit | Pass | Pass | Pass |
 | Paired | CSV import with quoted values, sort and selected export with a custom separator | Pass | Pass | Pass |
 | Paired | Infinite scroll down, completion, upward request and retained rows | Pass | Pass | Pass |
 | Paired | Async row save feedback, failure and retry | Pass | Pass | Pass |
 | Paired | French locale with filtering, pagination and sorting | Pass | Pass | Pass |
+| Paired | Drag selection and reversal on sorted and filtered rows | Pass | Pass | Pass |

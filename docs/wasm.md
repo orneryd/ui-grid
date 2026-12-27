@@ -67,7 +67,16 @@ grid.set('restore', '', '', null);
 grid.flush(); // B-102 and A-101
 ```
 
-For plain HTML, copy [orders.html](../projects/ui-grid-vanilla-wasm/demo/orders.html) beside `index.js` and `renderer.wasm` from the installed package's `dist/` directory. Serve the directory over HTTP with `application/wasm` for the binary. This example uses a real `<order-status>` element. Change B-102 to Open, save the view, advance a page, restore and click **Show CSV**. The first page includes the edited value.
+For plain HTML, copy [orders.html](../projects/ui-grid-vanilla-wasm/demo/orders.html) beside `index.js` and `renderer.wasm` from the installed package's `dist/` directory. Serve the directory over HTTP with `application/wasm` for the binary. This example uses a real `<order-status>` element. Change B-102 to Open, save the view, advance a page, restore and click **Show CSV**. The first page includes the edited value. **Download page CSV** saves that text as `orders.csv`. This export contains the visible columns. The import requires an additional unique `id` column.
+
+Save the following text as `new.csv` and choose it under **Import orders**. D-104 moves to the top because the example sorts by units. Change its status using the same custom element as the initial records.
+
+```csv
+id,order,units,status
+d,D-104,60,Open
+```
+
+The file picker and download link belong to the example. The browser reads the file as text, then passes a single string to the renderer for validation, conversion and sorting. Use a different ID for each new order.
 
 The main module is safe to import during server rendering. Call `registerWasmGrid(url?)` in the browser. Concurrent calls share initialization. To supply a custom URL, serve the exported `@ornery/ui-grid-vanilla-wasm/renderer.wasm` and pass a string or URL. For automatic registration, import and await `ready` from `@ornery/ui-grid-vanilla-wasm/browser`. A static site using this entry also needs `browser.js`. TypeScript users can import `Scalar` and `WasmGridElement` as types.
 
@@ -130,7 +139,7 @@ Call `grid.method(action, rowId, column, value)`. Use empty strings for unused k
 | `header` | `column` sets a label. `type` accepts string, number, boolean or date. `sort` takes asc, desc, none or null to cycle. `group` toggles grouping. `moving` and `pinning` enable the respective controls. `drop` takes a destination column name and `move` takes a zero-based position. `pin` takes left, right or none and `width` takes pixels. |
 | `header` resizing | `resizing` controls all handles and `resizable` controls one column. The host sends client X to `resizeStart`, `resizeTo` and `resizeStop`. `resizeCancel` rolls back. `resizeKey` accepts ArrowLeft, ArrowRight, Home or End. `fit` starts with the measured label width and `fitMore` adds each mounted cell width. |
 | `filter` | `filter` takes a search term for a column. An empty string clears that column. Filtering resets the current page. |
-| `row` | `select` accepts a boolean or null to toggle. `selectRange` extends to the given row key and `selectAll` takes a boolean for the current page. `rowState` accepts dirty, saving, error or clean. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
+| `row` | `select` accepts a boolean or null to toggle. Drag across cells to select or deselect visited rows. The host sends `paint` with the first row key, column and true, then each visited row key, an empty column and false. Rust chooses the direction. `selectRange` extends to the given row key and `selectAll` takes a boolean for the current page. `rowState` accepts dirty, saving, error or clean. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
 | `cell` | `cell` inserts or updates one scalar at a stable row ID and column. `select` also sets focus. `navigate` accepts ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End, Ctrl+Home, Ctrl+End, PageUp, PageDown, Tab and Shift+Tab. |
 | `editor` | Enable editing and send `beginEdit` or `cancelEdit` with a row, column and null. Commit using `edit` with input text on an existing row. Rust converts it using the column type. `required` takes a boolean. `minLength` and `maxLength` take integers. |
 | `group` | `collapse` toggles the group ID from the group row's `data-row`. Remove tree links before grouping. |
