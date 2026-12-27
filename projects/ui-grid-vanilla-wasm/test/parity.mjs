@@ -150,23 +150,25 @@ async function visual(page, label, hoverHeader = false) {
   const [a, b] = await page.evaluate(() =>
     [v, w].map((grid) => {
       const origin = grid.getBoundingClientRect();
-      return [...grid.shadowRoot.querySelectorAll('.header-cell,.filter-cell,.body-cell')].map(
-        (cell) => {
-          const r = cell.getBoundingClientRect(),
-            s = getComputedStyle(cell);
-          return [
-            ...[r.x - origin.x, r.y - origin.y, r.width, r.height].map(
-              (n) => Math.round(n * 1000) / 1000,
-            ),
-            s.padding,
-            s.backgroundColor,
-            s.color,
-            s.font,
-            s.borderBottom,
-            s.boxShadow,
-          ];
-        },
-      );
+      return [
+        ...grid.shadowRoot.querySelectorAll(
+          '.header-cell,.header-label,.header-action,.pin-trigger,.filter-cell,.body-cell',
+        ),
+      ].map((cell) => {
+        const r = cell.getBoundingClientRect(),
+          s = getComputedStyle(cell);
+        return [
+          ...[r.x - origin.x, r.y - origin.y, r.width, r.height].map(
+            (n) => Math.round(n * 1000) / 1000,
+          ),
+          s.padding,
+          s.backgroundColor,
+          s.color,
+          s.font,
+          s.borderBottom,
+          s.boxShadow,
+        ];
+      });
     }),
   );
   assert.ok(a.length);
@@ -175,12 +177,23 @@ async function visual(page, label, hoverHeader = false) {
   for (const tag of ['ui-grid-element', 'ui-grid-wasm']) {
     // Rasterize both at the same viewport origin. Native controls can
     // otherwise round a color channel differently at different x coordinates.
+    // Repaint both grids after positioning. With software rasterization
+    // Chromium can otherwise reuse a tile from before the column drag.
     await page.evaluate((tag) => {
+      document.body.style.visibility = 'hidden';
       document.body.classList.toggle('reverse', tag === 'ui-grid-wasm');
     }, tag);
     await settle(page);
+    await page.evaluate(() => document.body.style.removeProperty('visibility'));
+    await settle(page);
     const box = await page.locator(tag).boundingBox();
     assert.equal(box.x, 0);
+    assert.ok(
+      await page
+        .locator(tag + ' .header-cell')
+        .first()
+        .isVisible(),
+    );
     if (hoverHeader) {
       await page
         .locator(tag + ' .header-cell')
