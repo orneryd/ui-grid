@@ -12,8 +12,11 @@ const files = new Set(
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)).split(sep).join('/')),
 );
 const guide = await readFile('docs/wasm.md', 'utf8');
-const snippet = guide.match(/^```js\r?\n([\s\S]*?)\r?\n```/m)?.[1];
-assert.ok(snippet, 'Missing JS example in docs/wasm.md');
+const [snippet, selection, records] = Array.from(
+  guide.matchAll(/^```js\r?\n([\s\S]*?)\r?\n```/gm),
+  (match) => match[1],
+);
+assert.ok(snippet && selection && records, 'Missing example in docs/wasm.md');
 const mime = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -194,6 +197,19 @@ try {
       assert.doesNotMatch(restored, /C-103/);
       await grid.locator('button[data-id=b]').click();
       await grid.locator('button[data-id=b]', { hasText: 'Open' }).waitFor();
+      // Exercise both follow-up snippets on the same live orders grid.
+      await page.addScriptTag({
+        type: 'module',
+        content: `const grid = document.querySelector('ui-grid-wasm');\n${selection}`,
+      });
+      await grid.locator('.ui-grid-selection-select-all[aria-checked=true]').waitFor();
+      assert.equal(await grid.locator('[role=checkbox][aria-checked=true]').count(), 2);
+      await page.addScriptTag({
+        type: 'module',
+        content: `const grid = document.querySelector('ui-grid-wasm');\n${records}`,
+      });
+      await grid.locator('button[data-id=d]', { hasText: 'Open' }).waitFor();
+      assert.match(await grid.evaluate((el) => el.exportCsv()), /D-104.*60.*Open/);
       assert.deepEqual(errors, []);
       console.log(engine, 'Pages demo, navigation, example and retry passed');
     } finally {

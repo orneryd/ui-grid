@@ -14,7 +14,13 @@ export function bindSelection(
   }
   function row(e: Event) {
     const target = e.target;
-    if (!(target instanceof Element) || target.closest('button,input,select,textarea,a')) return;
+    if (
+      !(target instanceof Element) ||
+      target.closest(
+        'button,input,select,textarea,a,.checkbox-mode .body-cell:not([data-checkbox])',
+      )
+    )
+      return;
     return target.closest('ui-grid-wasm-cell')?.closest<HTMLElement>('[data-row]')?.dataset['row'];
   }
   root.addEventListener('mousedown', (event) => {

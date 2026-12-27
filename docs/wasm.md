@@ -137,14 +137,41 @@ Call `grid.method(action, rowId, column, value)`. Use empty strings for unused k
 | --- | --- |
 | `set` | `title` and `locale` take text. `filtering`, `grouping`, `virtual`, `editable` and `details` take booleans. `rowHeight` and `detailHeight` take pixels. `reserve` hints at capacity up to one million. `cancelRow` discards an incomplete row and `clear` removes data. `save` and `restore` manage one in-memory view snapshot. Save before restoring. |
 | `header` | `column` sets a label. `type` accepts string, number, boolean or date. `sort` takes asc, desc, none or null to cycle. `group` toggles grouping. `moving` and `pinning` enable the respective controls. `drop` takes a destination column name and `move` takes a zero-based position. `pin` takes left, right or none and `width` takes pixels. |
+| `header` selection | `checkboxWidth` adds a leading checkbox column at 16–4096 pixels. Zero disables it. `toggleAll` with null switches all rows on the current page, including rows outside the viewport. |
 | `header` resizing | `resizing` controls all handles and `resizable` controls one column. The host sends client X to `resizeStart`, `resizeTo` and `resizeStop`. `resizeCancel` rolls back. `resizeKey` accepts ArrowLeft, ArrowRight, Home or End. `fit` starts with the measured label width and `fitMore` adds each mounted cell width. |
 | `filter` | `filter` takes a search term for a column. An empty string clears that column. Filtering resets the current page. |
-| `row` | `select` accepts a boolean or null to toggle. Drag across cells to select or deselect visited rows. The host sends `paint` with the first row key, column and true, then each visited row key, an empty column and false. Rust chooses the direction. `selectRange` extends to the given row key and `selectAll` takes a boolean for the current page. `rowState` accepts dirty, saving, error or clean. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
+| `row` | `select` accepts a boolean or null to toggle. Drag across cells to select or deselect visited rows. In checkbox mode, data clicks focus a cell and Space on a checkbox sends `checkKey` with the row key, `selectionRowHeaderCol` and null. The host sends `paint` with the first row key, column and true, then each visited row key, an empty column and false. Rust chooses the direction. `selectRange` extends to the given row key and `selectAll` takes a boolean for the current page. `rowState` accepts dirty, saving, error or clean. `parent` takes a parent row ID or null to detach. `tree` toggles children. `detail` toggles a detail row when details are enabled. The host sends its measured height in pixels with `measure`. |
 | `cell` | `cell` inserts or updates one scalar at a stable row ID and column. `select` also sets focus. `navigate` accepts ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Home, End, Ctrl+Home, Ctrl+End, PageUp, PageDown, Tab and Shift+Tab. |
-| `editor` | Enable editing and send `beginEdit` or `cancelEdit` with a row, column and null. Commit using `edit` with input text on an existing row. Rust converts it using the column type. `required` takes a boolean. `minLength` and `maxLength` take integers. |
-| `group` | `collapse` toggles the group ID from the group row's `data-row`. Remove tree links before grouping. |
+| `editor` | Enable editing and send `beginEdit` or `cancelEdit` with a row, column and null. Commit using `edit` with input text on an existing row. Rust converts it using the column type. `required` takes a boolean. `minLength` and `maxLength` count UTF-16 code units, like JavaScript string length. Hover an invalid cell for its localized message. |
+| `group` | `collapse` toggles the group ID from the group row's `data-row`. Groups follow the first appearance of each label in the sorted page. Remove tree links before grouping. |
 | `pager` | `page` is one-based. `pageSize` of zero disables paging. `previous` and `next` change page. `externalTotal` takes a count or null to return to local paging. The application supplies external data. |
 | `template` | `slot` enables a directly assigned slot for a column. The host sends `template` when it observes a reusable template. Both values are booleans. |
+
+### Selection, trees and details
+
+Use these calls on the orders grid to show checkboxes and select a row by key. Removing the column preserves the data fields. The reserved name `selectionRowHeaderCol` stays out of exports.
+
+```js
+grid.header('checkboxWidth', '', '', 30);
+grid.row('select', 'b', '', true);
+grid.header('toggleAll', '', '', null);
+```
+
+A parent link such as `grid.row('parent', 'c', '', 'b')` places C under B. Filtering for a descendant opens its ancestors until the filter clears. Tree links and grouping are mutually exclusive. To show details, enable `grid.set('details', '', '', true)` and toggle `grid.row('detail', 'b', '', null)`. Provide a child element with `slot="expandable-row-b"` to replace the default name or key.
+
+### Binding JSON records
+
+Decode JSON in the application. With the orders columns declared in order, units, status sequence, bind one row key and three primitive fields at a time. Check the input shape and key uniqueness in the application before starting a batch. A completed row is committed immediately.
+
+```js
+const records = JSON.parse('[{"id":"d","order":"D-104","units":60,"status":"Open"}]');
+for (const { id, order, units, status } of records) {
+  grid.push(id);
+  grid.push(order);
+  grid.push(units);
+  grid.push(status);
+}
+```
 
 ### CSV and infinite scrolling
 
@@ -166,7 +193,7 @@ Use `pager` with `infiniteUp` or `infiniteDown` and a boolean to request more da
 - `push(value)` streams a unique nonempty string key, then one value per declared column in original definition order. Complete each row before yielding. Moving or pinning a column leaves input order intact. An invalid scalar cancels a partial row.
 - `flush()` renders immediately. `exportCsv()` returns the displayed page's data rows as text. Detaching suspends updates. Reattaching resumes the view. Call `dispose()` on permanent removal to free the renderer and projected instances.
 - `grid-action` bubbles with `event.detail` containing `action`, `row`, `column` and `value` for forwarded user interactions. A completed resize emits a width action. Application controls own their events. Attach `grid-render` directly to the grid to observe committed frames.
-- Declarative attributes are `data-title`, `data-locale`, `data-pagesize`, `data-editable`, `data-moving`, `data-pinning`, `data-filtering`, `data-grouping`, `data-virtual`, `data-rowheight`, `data-details` and `data-detailheight`. The binding layer decodes JSON primitives. Removing an attribute restores its default.
+- Declarative attributes are `data-title`, `data-locale`, `data-pagesize`, `data-checkboxwidth`, `data-editable`, `data-moving`, `data-pinning`, `data-filtering`, `data-grouping`, `data-virtual`, `data-rowheight`, `data-details` and `data-detailheight`. The binding layer decodes JSON primitives. Removing an attribute restores its default.
 - A direct child `<template slot="cell-status">` can bind `{{value}}`, `{{valueText}}`, `{{$implicit}}`, `{{rowId}}`, `{{rowIndex}}` and `{{columnName}}`. A projected cell takes precedence over its native editor. Keep durable state by key because the cache retains at most 64 offscreen template instances.
 - For persistent content call `grid.template('slot', '', 'status', true)` and provide an element with `slot="cell-status-a"` for row a. The [slot naming rules](../openspec/changes/wasm-dom/design.md#custom-cells) cover special characters and other slots.
 - Set `--ui-grid-viewport-height` and `--ui-grid-surface` on the host. Style `grid`, `viewport`, `row`, `header`, `cell`, `resizer` and `pagination` via `::part()`.

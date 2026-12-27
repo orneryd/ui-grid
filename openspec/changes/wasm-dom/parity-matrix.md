@@ -202,6 +202,15 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Paired | Async row save feedback, failure and retry | Pass | Pass | Pass |
 | Paired | French locale with filtering, pagination and sorting | Pass | Pass | Pass |
 | Paired | Drag selection and reversal on sorted and filtered rows | Pass | Pass | Pass |
+| Paired | Checkbox column, focus, Shift range, Space and header toggles | Pass | Pass | Pass |
+| Paired | Checkbox width with pagination, sort, filter and custom cells | Pass | Pass | Pass |
+| Paired | Checkbox navigation and left pin | Pass | Pass | Pass |
+| Paired | Validation feedback on empty, accented, astral and corrected values | Pass | Pass | Pass |
+| Paired | Unicode case folding, wildcard and literal filter reset | Pass | Pass | Pass |
+| Paired | Checkbox-only gestures keep data clicks out of selection and preserve CSV | Pass | Pass | Pass |
+| Paired | JSON records bound to custom cells, sorted and exported | Pass | Pass | Pass |
+| Paired | Nested groups with filtered records and disclosure | Pass | Pass | Pass |
+| Paired | Deep tree with a matching grandchild, clear and manual expansion | Pass | Pass | Pass |
 
 ## Direct vanilla method calls
 

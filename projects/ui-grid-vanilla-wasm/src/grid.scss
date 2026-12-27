@@ -63,3 +63,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+.grid-body-viewport, .grid-header-strip, .grid-filter-strip {
+  [data-column="selectionRowHeaderCol"].is-pinned { left: 0; }
+}
