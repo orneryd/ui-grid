@@ -43,8 +43,25 @@ function split(html: string) {
 export class Frame {
   private last?: ReturnType<typeof split>;
   private mounted = new Map<string, Element>();
+  private held = new Map<Element, number>();
+
+  hold(row: Element) {
+    this.held.set(row, (this.held.get(row) ?? 0) + 1);
+  }
+
+  release(row: Element) {
+    const count = this.held.get(row);
+    if (!count) return;
+    if (count > 1) return void this.held.set(row, count - 1);
+    this.held.delete(row);
+    if (row.classList.contains('touch-retained')) {
+      row.remove();
+      for (const [key, node] of this.mounted) if (node === row) this.mounted.delete(key);
+    }
+  }
 
   clear() {
+    this.held.clear();
     this.mounted.clear();
     this.last = undefined;
   }
@@ -65,6 +82,11 @@ export class Frame {
       if (next.css !== last.css) root.querySelector('style[data-window]')!.textContent = next.css;
       for (const [key, node] of this.mounted) {
         if (!next.rows.has(key)) {
+          if (this.held.has(node)) {
+            node.classList.add('touch-retained');
+            node.setAttribute('aria-hidden', 'true');
+            continue;
+          }
           node.remove();
           this.mounted.delete(key);
         }
@@ -72,6 +94,10 @@ export class Frame {
       let cursor = view.firstElementChild!.nextElementSibling!;
       for (const [key, source] of next.rows) {
         let row = this.mounted.get(key);
+        if (row?.classList.contains('touch-retained')) {
+          row.classList.remove('touch-retained');
+          row.removeAttribute('aria-hidden');
+        }
         if (!row) {
           const parsed = document.createElement('template');
           parsed.innerHTML = source;

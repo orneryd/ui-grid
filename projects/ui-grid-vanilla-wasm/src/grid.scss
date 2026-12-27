@@ -64,6 +64,14 @@
   -webkit-user-select: none;
 }
 
+// Keep the gesture's original target connected until touchend without changing
+// the virtual window's layout or covering interactive cells.
+.touch-retained {
+  position: absolute !important;
+  left: -99999px !important;
+  opacity: 0;
+}
+
 .grid-body-viewport, .grid-header-strip, .grid-filter-strip {
   [data-column="selectionRowHeaderCol"].is-pinned { left: 0; }
 }
