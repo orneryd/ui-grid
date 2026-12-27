@@ -49,9 +49,9 @@ describe('iOS touch scrolling', () => {
       return time;
     });
     const release = bindTouchPan(view);
-    expect(view.style.touchAction).toBe('pinch-zoom');
+    expect(view.style.touchAction).toBe('auto');
     send(view, 'touchstart', [point(1, 100, 100)]);
-    const small = send(view, 'touchmove', [point(1, 98, 99)]);
+    const small = send(view, 'touchmove', [point(1, 99, 99)]);
     expect(small.defaultPrevented).toBe(false);
     const drag = send(view, 'touchmove', [point(1, 70, 60)]);
     expect(drag.defaultPrevented).toBe(true);

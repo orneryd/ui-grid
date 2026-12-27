@@ -21,10 +21,8 @@ export function needsTouchPan(
   return /iPad|iPhone|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
 }
 
-/** Allow pinch zoom while driving one-finger scrolling for the iOS overflow viewport. */
+/** Leave native touch actions enabled while handling one-finger iOS panning. */
 export function bindTouchPan(view: HTMLElement): () => void {
-  const previousAction = view.style.touchAction;
-  view.style.touchAction = 'pinch-zoom';
   let state: TouchPanState | undefined;
   let animation: number | undefined;
 
@@ -63,7 +61,7 @@ export function bindTouchPan(view: HTMLElement): () => void {
     if (!touch) return;
     const dx = touch.clientX - state.x;
     const dy = touch.clientY - state.y;
-    if (!state.moved && Math.hypot(dx, dy) < 5) return;
+    if (!state.moved && Math.hypot(dx, dy) < 2) return;
     state.moved = true;
     if (event.cancelable) event.preventDefault();
     const now = performance.now();
@@ -112,7 +110,6 @@ export function bindTouchPan(view: HTMLElement): () => void {
   return () => {
     stopAnimation();
     state = undefined;
-    view.style.touchAction = previousAction;
     view.removeEventListener('touchstart', start);
     view.removeEventListener('touchmove', move);
     view.removeEventListener('touchend', end);

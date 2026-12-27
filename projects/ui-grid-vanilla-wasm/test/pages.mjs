@@ -232,10 +232,7 @@ try {
           const mobileGrid = phone.locator('ui-grid-wasm');
           const viewport = mobileGrid.locator('.viewport');
           await viewport.scrollIntoViewIfNeeded();
-          assert.equal(
-            await viewport.evaluate((el) => getComputedStyle(el).touchAction),
-            'pinch-zoom',
-          );
+          assert.equal(await viewport.evaluate((el) => getComputedStyle(el).touchAction), 'auto');
           const mobileBadge = mobileGrid.locator('button[data-key="order-1"]');
           await mobileBadge.tap();
           await mobileGrid.locator('button[data-key="order-1"][data-status="Closed"]').waitFor();
