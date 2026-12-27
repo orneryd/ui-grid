@@ -31,4 +31,5 @@
 - [x] 5.4 Sweep all 128 configurations of seven flags under sorting and compare full grid pixels.
 - [x] 5.5 Verify drag selection, reverse traversal and deselection with filtering and sorting.
 - [x] 5.6 Exercise CSV file handling and custom cells after import in the production example.
-- [ ] 5.7 Close remaining feature and rendering gaps against vanilla.
+- [x] 5.7 Require direct browser calls for all registered vanilla methods and test event subscriptions separately.
+- [ ] 5.8 Close remaining feature and rendering gaps against vanilla.

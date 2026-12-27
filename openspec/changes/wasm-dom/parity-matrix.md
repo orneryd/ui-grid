@@ -44,6 +44,12 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Vanilla | Edit API begin, cancel and end events | Pass | Pass | Pass |
 | Vanilla | Selection by key, visible index, filtered rows and single selection | Pass | Pass | Pass |
 | Vanilla | Vanilla cell template and data binding refresh | Pass | Pass | Pass |
+| Vanilla | Refresh aliases preserve column order and clear grouping | Pass | Pass | Pass |
+| Vanilla | Expand and collapse all detail rows | Pass | Pass | Pass |
+| Vanilla | Selection commands, range and checkbox state | Pass | Pass | Pass |
+| Vanilla | Reset and rearm infinite scrolling after data removal | Pass | Pass | Pass |
+| Vanilla | File object import and core CSV download | Pass | Pass | Pass |
+| Vanilla | Event channels deliver the original payload once and release their subscribers | Pass | Pass | Pass |
 | Paired | Theme and pixels with filtering false and grouping false | Pass | Pass | Pass |
 | Paired | Theme and pixels with filtering false and grouping true | Pass | Pass | Pass |
 | Paired | Theme and pixels with filtering true and grouping false | Pass | Pass | Pass |
@@ -196,3 +202,114 @@ The separate Chrome integration run tests the progressive million-order demo, di
 | Paired | Async row save feedback, failure and retry | Pass | Pass | Pass |
 | Paired | French locale with filtering, pagination and sorting | Pass | Pass | Pass |
 | Paired | Drag selection and reversal on sorted and filtered rows | Pass | Pass | Pass |
+
+## Direct vanilla method calls
+
+Each engine must call every registered method. The index lists scenarios that made each call across the run. Event subscriptions and emitters have separate tests. Paired comparisons appear above.
+
+| Public method | Reference scenarios |
+|---|---|
+| `cellNav.getCurrentSelection` | Programmatic focus and navigation event |
+| `cellNav.getFocusedCell` | Programmatic focus and navigation event |
+| `cellNav.rowColSelectIndex` | Programmatic focus and navigation event |
+| `cellNav.scrollToFocus` | Programmatic focus and navigation event |
+| `core.benchmark` | Benchmark callback identity and completion · Event channels deliver the original payload once and release their subscribers |
+| `core.clearAllFilters` | Sort, filter, hide by reason and refresh · Filtered tree ancestors, transient expansion and collapse event · Selection by key, visible index, filtered rows and single selection |
+| `core.clearGrouping` | Refresh aliases preserve column order and clear grouping |
+| `core.clearRowInvisible` | Sort, filter, hide by reason and refresh |
+| `core.exportCsv` | File object import and core CSV download |
+| `core.getVisibleRows` | Sort, filter, hide by reason and refresh · Filtered tree ancestors, transient expansion and collapse event · External page request keeps supplied records · Event channels deliver the original payload once and release their subscribers |
+| `core.groupByColumn` | Group rows, grouping event and ungroup · Refresh aliases preserve column order and clear grouping |
+| `core.moveColumn` | Refresh aliases preserve column order and clear grouping |
+| `core.queueGridRefresh` | Refresh aliases preserve column order and clear grouping |
+| `core.queueRefresh` | Refresh aliases preserve column order and clear grouping |
+| `core.refresh` | Sort, filter, hide by reason and refresh |
+| `core.refreshRows` | Refresh aliases preserve column order and clear grouping |
+| `core.setFilter` | Sort, filter, hide by reason and refresh · Filtered tree ancestors, transient expansion and collapse event · Framework filter slot addition and value change · Selection by key, visible index, filtered rows and single selection |
+| `core.setRowInvisible` | Sort, filter, hide by reason and refresh |
+| `core.sortColumn` | Sort, filter, hide by reason and refresh |
+| `edit.beginCellEdit` | Edit API begin, cancel and end events |
+| `edit.cancelCellEdit` | Edit API begin, cancel and end events |
+| `edit.endCellEdit` | Edit API begin, cancel and end events |
+| `edit.getEditingCell` | Edit API begin, cancel and end events |
+| `expandable.collapseAllRows` | Virtual detail expansion and collapse update geometry |
+| `expandable.expandAllRows` | Expand and collapse all detail rows |
+| `expandable.toggleAllRows` | Expand and collapse all detail rows |
+| `expandable.toggleRowExpansion` | Virtual detail expansion and collapse update geometry |
+| `exporter.buildCsv` | CSV selection, separators and suppressed columns |
+| `exporter.buildExcelSheetData` | PDF table and Excel typed sheet builders |
+| `exporter.buildPdfDocDefinition` | PDF table and Excel typed sheet builders |
+| `exporter.csvExport` | CSV download contains the displayed records |
+| `exporter.excelExport` | PDF table and Excel typed sheet builders |
+| `exporter.getMenuItems` | CSV selection, separators and suppressed columns |
+| `exporter.getOptions` | CSV selection, separators and suppressed columns |
+| `exporter.pdfExport` | PDF table and Excel typed sheet builders |
+| `exporter.setOptions` | CSV selection, separators and suppressed columns |
+| `i18n.add` | Locale selection and translation |
+| `i18n.get` | Locale selection and translation |
+| `i18n.getCurrentLang` | Locale selection and translation |
+| `i18n.getSupportedLanguages` | Locale selection and translation |
+| `i18n.setCurrentLang` | Locale selection and translation · Event channels deliver the original payload once and release their subscribers |
+| `importer.getMenuItems` | CSV and JSON importer callbacks |
+| `importer.importAFile` | File picker and repeat CSV import |
+| `importer.importText` | CSV and JSON importer callbacks |
+| `importer.importThisFile` | File object import and core CSV download |
+| `infiniteScroll.dataLoaded` | Infinite loading down and up with completion |
+| `infiniteScroll.dataRemovedBottom` | Reset and rearm infinite scrolling after data removal |
+| `infiniteScroll.dataRemovedTop` | Reset and rearm infinite scrolling after data removal |
+| `infiniteScroll.resetScroll` | Reset and rearm infinite scrolling after data removal |
+| `infiniteScroll.saveScrollPercentage` | Reset and rearm infinite scrolling after data removal |
+| `infiniteScroll.setScrollDirections` | Reset and rearm infinite scrolling after data removal |
+| `pagination.getFirstRowIndex` | Local pages, range boundaries and page event |
+| `pagination.getLastRowIndex` | Local pages, range boundaries and page event |
+| `pagination.getPage` | Local pages, range boundaries and page event · External page request keeps supplied records |
+| `pagination.getTotalPages` | Local pages, range boundaries and page event · External page request keeps supplied records |
+| `pagination.nextPage` | Local pages, range boundaries and page event |
+| `pagination.previousPage` | Local pages, range boundaries and page event |
+| `pagination.seek` | Local pages, range boundaries and page event · External page request keeps supplied records |
+| `pagination.setPageSize` | Local pages, range boundaries and page event |
+| `pinning.pinColumn` | Pin menu keyboard, click and unpin API |
+| `rowEdit.flushDirtyRows` | Dirty rows, async save success, failure and retry |
+| `rowEdit.getDirtyRows` | Dirty rows, async save success, failure and retry |
+| `rowEdit.getErrorRows` | Dirty rows, async save success, failure and retry |
+| `rowEdit.getMenuItems` | Dirty rows, async save success, failure and retry |
+| `rowEdit.retryErroredRows` | Dirty rows, async save success, failure and retry |
+| `rowEdit.setRowsClean` | Dirty rows, async save success, failure and retry |
+| `rowEdit.setRowsDirty` | Dirty rows, async save success, failure and retry |
+| `rowEdit.setSavePromise` | Dirty rows, async save success, failure and retry |
+| `saveState.restore` | Select all, restrictions, batch events, clear and restore |
+| `saveState.save` | Select all, restrictions, batch events, clear and restore |
+| `selection.clearSelectedRows` | Select all, restrictions, batch events, clear and restore · Drag selection across rows and select all shortcut · Selection by key, visible index, filtered rows and single selection |
+| `selection.getSelectAllState` | Selection commands, range and checkbox state |
+| `selection.getSelectedCount` | Row checkbox, Shift range and modifier toggle · Select all, restrictions, batch events, clear and restore · Drag selection across rows and select all shortcut · Selection by key, visible index, filtered rows and single selection · Selection commands, range and checkbox state |
+| `selection.getSelectedGridRows` | Selection by key, visible index, filtered rows and single selection |
+| `selection.getSelectedRows` | Row checkbox, Shift range and modifier toggle · Select all, restrictions, batch events, clear and restore · Selection by key, visible index, filtered rows and single selection |
+| `selection.getUnSelectedGridRows` | Selection by key, visible index, filtered rows and single selection |
+| `selection.getUnSelectedRows` | Selection commands, range and checkbox state |
+| `selection.selectAllRows` | Select all, restrictions, batch events, clear and restore |
+| `selection.selectAllVisibleRows` | Selection by key, visible index, filtered rows and single selection |
+| `selection.selectRow` | CSV selection, separators and suppressed columns · Selection by key, visible index, filtered rows and single selection |
+| `selection.selectRowByKey` | Selection by key, visible index, filtered rows and single selection |
+| `selection.selectRowByVisibleIndex` | Selection by key, visible index, filtered rows and single selection |
+| `selection.setModifierKeysToMultiSelect` | Selection commands, range and checkbox state |
+| `selection.setMultiSelect` | Selection by key, visible index, filtered rows and single selection |
+| `selection.shiftSelectRow` | Selection commands, range and checkbox state |
+| `selection.toggleRowSelection` | Selection commands, range and checkbox state |
+| `selection.unSelectRow` | Selection commands, range and checkbox state |
+| `selection.unSelectRowByKey` | Selection by key, visible index, filtered rows and single selection |
+| `selection.unSelectRowByVisibleIndex` | Selection by key, visible index, filtered rows and single selection |
+| `treeBase.collapseAllRows` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeBase.collapseRow` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeBase.expandAllRows` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeBase.expandRow` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeBase.getRowChildren` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeBase.toggleRowTreeState` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeView.getTreeView` | Filtered tree ancestors, transient expansion and collapse event |
+| `treeView.setTreeView` | Filtered tree ancestors, transient expansion and collapse event |
+| `validate.getErrorMessages` | Validation failure, messages and recovery |
+| `validate.getFormattedErrors` | Custom validator errors, invalid rows and formatted feedback |
+| `validate.getInvalidRows` | Custom validator errors, invalid rows and formatted feedback |
+| `validate.getTitleFormattedErrors` | Custom validator errors, invalid rows and formatted feedback |
+| `validate.isInvalid` | Validation failure, messages and recovery |
+| `validate.runValidators` | Validation failure, messages and recovery · Custom validator errors, invalid rows and formatted feedback |
+| `validate.setValidator` | Custom validator errors, invalid rows and formatted feedback |
