@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid",
-  "version": "5.0.5",
+  "version": "5.0.6",
   "description": "Angular data-grid component wrapping the vanilla web component",
   "license": "MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@ornery/ui-grid-core": "^5.0.5",
-    "@ornery/ui-grid-vanilla": "^5.0.5",
+    "@ornery/ui-grid-core": "^5.0.6",
+    "@ornery/ui-grid-vanilla": "^5.0.6",
     "tslib": "^2.9.1"
   },
   "peerDependencies": {

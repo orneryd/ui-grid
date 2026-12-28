@@ -1,5 +1,11 @@
 # Changelog
 
+## v5.0.6
+
+### Fixed
+
+- **iOS touch scrolling** — the standalone WASM grid supports smooth one-finger scrolling on iPhone while preserving pinch-to-zoom and status-button taps. Active touch targets remain connected while virtual rows update.
+
 ## v5.0.5
 
 ### Added

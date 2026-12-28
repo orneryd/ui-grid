@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid-solid",
-  "version": "5.0.5",
+  "version": "5.0.6",
   "description": "SolidJS adapter for uiGrid's vanilla renderer",
   "license": "MIT",
   "repository": {
@@ -32,8 +32,8 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@ornery/ui-grid-core": "^5.0.5",
-    "@ornery/ui-grid-vanilla": "^5.0.5",
+    "@ornery/ui-grid-core": "^5.0.6",
+    "@ornery/ui-grid-vanilla": "^5.0.6",
     "@solidjs/web": ">=2.0.0-rc.4 <3",
     "solid-js": ">=2.0.0-rc.4 <3"
   },
