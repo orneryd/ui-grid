@@ -1,6 +1,6 @@
 {
   "name": "@ornery/ui-grid-vanilla",
-  "version": "5.0.5",
+  "version": "5.0.6",
   "description": "Framework-neutral UI Grid web component with a TypeScript data pipeline",
   "license": "MIT",
   "repository": {
@@ -32,7 +32,7 @@
     "./browser/ui-grid-element.js": "./dist/browser/ui-grid-element.js"
   },
   "dependencies": {
-    "@ornery/ui-grid-core": "^5.0.5"
+    "@ornery/ui-grid-core": "^5.0.6"
   },
   "devDependencies": {
     "@ornery/ui-grid-core": "file:../ui-grid-core",
